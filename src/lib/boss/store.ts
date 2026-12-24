@@ -145,6 +145,8 @@ export const initialState = (): State => ({
   projects: [],
   products: [],
   findings: [],
+  assist: {},
+  connected: [],
   keyOn: true,
   brainOn: true,
   keys: [],

@@ -43,6 +43,7 @@
   --color-royal: var(--royal);
   --color-iris: var(--iris);
   --color-ink: var(--ink);
+  --color-backdrop: var(--backdrop);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -104,6 +105,8 @@
   --royal: oklch(0.44 0.149 258);
   --iris: oklch(0.655 0.187 258);
   --ink: oklch(0.187 0.032 264);
+  /* The studio backdrop painted into the agents' portraits, so a frame can continue it. */
+  --backdrop: oklch(0.21 0.035 255);
   --card: var(--navy);
   --card-foreground: var(--foreground);
   --popover: oklch(0.262 0.046 265);
@@ -274,6 +277,35 @@
   height: 34%;
   background: linear-gradient(to top, var(--navy-deep) 22%, transparent);
 }
+/*
+ * The agent side bar: flat panels in the five brand colours, thin-line icons, no gloss.
+ * Menus it opens render outside it, so they take this class too.
+ */
+.agent-bar {
+  --foreground: var(--offwhite);
+  --muted-foreground: color-mix(in oklab, var(--offwhite) 66%, transparent);
+  --border: color-mix(in oklab, var(--offwhite) 16%, transparent);
+  --input: color-mix(in oklab, var(--offwhite) 18%, transparent);
+  --ring: var(--mint);
+  color: var(--offwhite);
+  & svg {
+    stroke-width: 1.75;
+  }
+}
+/* In the side bar the face is always whole: the band from hairline to collar fills the height. */
+.agent-bar .ayra-frame {
+  background: var(--backdrop);
+}
+.agent-bar .ayra-frame::after {
+  content: none;
+}
+.agent-bar .ayra-figure {
+  --h: calc(100cqh / 0.56);
+  top: calc(var(--h) * -0.085);
+  translate: -50% 0;
+  mask-image: linear-gradient(to right, transparent, black 9%, black 91%, transparent);
+}
+
 .ayra-figure img {
   position: absolute;
   max-width: none;

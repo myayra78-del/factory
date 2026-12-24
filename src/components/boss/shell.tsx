@@ -486,9 +486,7 @@ function Desktop({ search }: { search: () => void }) {
       maxSize={640}
       groupResizeBehavior="preserve-pixel-size"
     >
-      <div className="h-full overflow-hidden rounded-2xl shadow-[0_0_0_1px_oklch(1_0_0/10%),0_24px_40px_-24px_oklch(0.08_0.03_264)]">
-        <AyraPanel />
-      </div>
+      <AyraPanel />
     </Panel>
   );
   const grip = (k: string) => <Grip key={k} />;

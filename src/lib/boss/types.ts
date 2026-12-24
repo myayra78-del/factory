@@ -146,8 +146,17 @@ export type Task = {
   retries: number;
   createdAt: string;
   projectId?: string;
+  /** Set from an agent's side bar: how often it comes back, at what time, and whether it is on hold. */
+  repeat?: Repeat;
+  time?: string;
+  paused?: boolean;
   example?: boolean;
 };
+
+export type Repeat = "daily" | "weekly" | "monthly";
+export type EngineId = "copilot" | "local" | "claude" | "codex" | "cloud";
+/** How one agent works: on its own or asking first, whether it is running, and which AI it thinks with. */
+export type Assist = { mode: "auto" | "manual"; running: boolean; engine: EngineId | "" };
 
 export type Project = {
   id: string;
@@ -223,6 +232,10 @@ export type VaultKey = {
   icon?: string;
   access: string[];
   at: string;
+  /** The agent may use this login without asking each time. */
+  auto?: boolean;
+  /** Whether the website answered the last time it was tested. */
+  tested?: "ok" | "fail";
 };
 
 export type ChatLine = {
@@ -297,6 +310,10 @@ export type State = {
   projects: Project[];
   products: Product[];
   findings: Finding[];
+  /** Per agent id ("ayra" included); a missing entry means auto, stopped, no AI chosen. */
+  assist: Record<string, Assist>;
+  /** Ids of the login providers the Boss approved. */
+  connected: string[];
   keyOn: boolean;
   brainOn: boolean;
   keys: VaultKey[];

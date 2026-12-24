@@ -87,7 +87,7 @@ export default function BrowserShell() {
           </div>
         )}
         {desktop && ayraOpen && (
-          <div className="w-[21rem] shrink-0 overflow-hidden rounded-2xl">
+          <div className="w-[21rem] shrink-0">
             <AyraPanel />
           </div>
         )}

@@ -129,6 +129,37 @@ export function tellAyra(text: string, open?: (view: string) => void) {
   }, 420);
 }
 
+/** Listens once and hands back the words, without giving them to AYRA as an instruction. */
+export function dictate(onText: (text: string) => void, onProblem: (problem: string) => void) {
+  const w = window as unknown as Record<string, (new () => Recognition) | undefined>;
+  const Ctor = w["SpeechRecognition"] ?? w["webkitSpeechRecognition"];
+  if (!Ctor) {
+    onProblem("This browser can't listen. Try Chrome or Edge, or type instead.");
+    return;
+  }
+  recognition?.abort();
+  const r = new Ctor();
+  recognition = r;
+  r.lang = navigator.language || "en-IN";
+  r.interimResults = false;
+  r.onresult = (e) =>
+    onText(
+      Array.from(e.results)
+        .map((x) => x[0]?.transcript ?? "")
+        .join(" ")
+        .trim(),
+    );
+  r.onerror = () => onProblem("I couldn't hear that. Try again, or type instead.");
+  r.onend = () => {
+    if (recognition === r) recognition = null;
+  };
+  try {
+    r.start();
+  } catch {
+    onProblem("I couldn't start listening. Try again, or type instead.");
+  }
+}
+
 export function stopListening() {
   recognition?.stop();
 }
@@ -148,7 +179,8 @@ export function listen(open?: (view: string) => void) {
   recognition?.abort();
   const r = new Ctor();
   recognition = r;
-  r.lang = "en-IN";
+  // The browser listens in the language it is set to; it cannot switch by itself mid-sentence.
+  r.lang = navigator.language || "en-IN";
   r.interimResults = true;
   r.onresult = (e) => {
     finalText = Array.from(e.results)
