@@ -146,6 +146,8 @@ export type Task = {
   retries: number;
   createdAt: string;
   projectId?: string;
+  /** Missing means normal. High goes first in every list. */
+  priority?: Priority;
   /** Set from an agent's side bar: how often it comes back, at what time, and whether it is on hold. */
   repeat?: Repeat;
   time?: string;
@@ -153,6 +155,7 @@ export type Task = {
   example?: boolean;
 };
 
+export type Priority = "high" | "normal" | "low";
 export type Repeat = "daily" | "weekly" | "monthly";
 export type EngineId = "copilot" | "local" | "claude" | "codex" | "cloud";
 /** How one agent works: on its own or asking first, whether it is running, and which AI it thinks with. */
@@ -194,6 +197,9 @@ export type Product = {
   /** The version running in each environment, or "" when nothing is there. */
   env: Record<EnvId, string>;
   history: { version: string; env: EnvId; at: string; note: string }[];
+  /** What the server needs, written down until a real server is connected. */
+  setup?: { domain: string; vars: string; migrations: string };
+  backups?: { version: string; at: string }[];
   example?: boolean;
 };
 
@@ -223,7 +229,19 @@ export type Access = "none" | "view" | "manage";
 export type Role = { id: string; name: string; access: Record<ModuleId, Access> };
 export type Department = { id: string; name: string; modules: ModuleId[] };
 
-export type Memory = { id: string; scope: string; text: string; at: string; shared: string[] };
+export type Memory = {
+  id: string;
+  scope: string;
+  text: string;
+  at: string;
+  shared: string[];
+  /** Short-term is for the work in hand; missing means long-term. */
+  term?: "short" | "long";
+  /** What it is about; missing means the agent itself. */
+  about?: "agent" | "project" | "customer";
+  /** Earlier wordings, oldest first, kept every time the memory is changed. */
+  versions?: { text: string; at: string }[];
+};
 export type VaultKey = {
   id: string;
   url: string;

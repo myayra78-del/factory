@@ -1,5 +1,16 @@
 import { nowIso } from "./fmt";
-import type { Agent, Approval, Area, Check, EnvId, GateId, Level, Product, State } from "./types";
+import type {
+  Agent,
+  Approval,
+  Area,
+  Check,
+  EnvId,
+  GateId,
+  Level,
+  Product,
+  State,
+  Task,
+} from "./types";
 
 /** Rules of the factory that the screens, AYRA and the store all share. */
 
@@ -213,6 +224,59 @@ export function insights(s: State, today: string): Insight[] {
         title: `${p.name} ${p.version} is approved and ready to deploy`,
         detail: "Send it to production from Deployment Management.",
         view: "manufacturing/deploy",
+      });
+  }
+  return out;
+}
+
+const RANK = { high: 0, normal: 1, low: 2 };
+/** High priority first; tasks of the same priority keep their order. */
+export const byPriority = (tasks: Task[]) =>
+  [...tasks].sort((a, b) => RANK[a.priority ?? "normal"] - RANK[b.priority ?? "normal"]);
+
+/** An agent with this many open tasks is holding work up. */
+export const OVERLOAD = 4;
+
+export type Bottleneck = { id: string; level: "warn" | "critical"; title: string; detail: string };
+
+/** Where work is stuck right now: stuck tasks, tasks waiting on them, late tasks, overloaded agents. */
+export function bottlenecks(s: State, today: string): Bottleneck[] {
+  const out: Bottleneck[] = [];
+  const who = (id: string) =>
+    s.agents.find((a) => a.id === id)?.name ?? s.people.find((p) => p.id === id)?.name ?? "No one";
+  for (const t of s.tasks) {
+    if (t.status === "done") continue;
+    const before = s.tasks.find((x) => x.id === t.after);
+    if (t.status === "failed" || t.status === "blocked")
+      out.push({
+        id: `stuck-${t.id}`,
+        level: t.status === "failed" ? "critical" : "warn",
+        title: `"${t.title}" ${t.status === "failed" ? "failed" : "is blocked"}`,
+        detail: `${who(t.owner)} has it. Try again or hand it to someone else.`,
+      });
+    else if (before && (before.status === "failed" || before.status === "blocked"))
+      out.push({
+        id: `wait-${t.id}`,
+        level: "warn",
+        title: `"${t.title}" cannot start`,
+        detail: `It waits for "${before.title}", which is stuck.`,
+      });
+    else if (t.due && t.due < today)
+      out.push({
+        id: `late-${t.id}`,
+        level: "warn",
+        title: `"${t.title}" is late`,
+        detail: `${who(t.owner)} has it. It was due ${t.due}.`,
+      });
+  }
+  for (const a of s.agents) {
+    const open = s.tasks.filter((t) => t.owner === a.id && t.status !== "done").length;
+    if (open >= OVERLOAD)
+      out.push({
+        id: `load-${a.id}`,
+        level: "warn",
+        title: `${a.name} has ${open} open tasks`,
+        detail: "Spread the work across more agents so it does not queue up.",
       });
   }
   return out;

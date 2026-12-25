@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { answer, parse } from "@/lib/boss/ayra";
 import {
+  bottlenecks,
   buildBlocker,
+  byPriority,
   deciderOf,
   deployBlocker,
   previousStable,
@@ -262,5 +264,32 @@ describe("factory rules", () => {
     s().sweep();
     expect(s().approvals[0]?.status).toBe("expired");
     expect(s().transactions).toHaveLength(0);
+  });
+});
+
+describe("task priority and bottlenecks", () => {
+  it("puts high priority first and low last", () => {
+    const list = byPriority([
+      newTask({ title: "low", priority: "low" }),
+      newTask({ title: "plain" }),
+      newTask({ title: "high", priority: "high" }),
+    ]);
+    expect(list.map((t) => t.title)).toEqual(["high", "plain", "low"]);
+  });
+
+  it("flags stuck tasks, tasks waiting on them and late tasks", () => {
+    s().quiet((d) => {
+      d.tasks = [
+        newTask({ id: "a", title: "A", status: "failed" }),
+        newTask({ id: "b", title: "B", after: "a" }),
+        newTask({ id: "c", title: "C", due: "2026-01-01" }),
+        newTask({ id: "d", title: "D", due: "2026-01-01", status: "done" }),
+      ];
+    });
+    expect(bottlenecks(s(), "2026-06-01").map((b) => b.id)).toEqual([
+      "stuck-a",
+      "wait-b",
+      "late-c",
+    ]);
   });
 });

@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { agentState, STATE_TONE } from "@/lib/boss/factory";
-import { ago, nowIso, uid } from "@/lib/boss/fmt";
+import { ago, dayTime, nowIso, uid } from "@/lib/boss/fmt";
 import { PERMISSIONS, RESOURCES, SKILLS } from "@/lib/boss/modules";
 import { useBoss } from "@/lib/boss/store";
+import type { Memory } from "@/lib/boss/types";
 
 import {
   Chips,
@@ -15,6 +16,7 @@ import {
   Stat,
   SwitchRow,
   Tabs,
+  type Field,
 } from "../kit";
 import { AgentsView } from "./agents";
 import { PowerView } from "./power";
@@ -204,6 +206,38 @@ function Resources() {
   );
 }
 
+const MEMORY_FIELDS = (m?: Memory): Field[] => [
+  {
+    name: "text",
+    label: "What to remember",
+    type: "textarea",
+    required: true,
+    value: m?.text ?? "",
+  },
+  {
+    name: "term",
+    label: "How long to keep it",
+    type: "select",
+    value: m?.term ?? "long",
+    options: [
+      { value: "long", label: "Long-term, kept until deleted" },
+      { value: "short", label: "Short-term, for the work in hand" },
+    ],
+  },
+  {
+    name: "about",
+    label: "What it is about",
+    type: "select",
+    value: m?.about ?? "agent",
+    options: [
+      { value: "agent", label: "The agent's own work" },
+      { value: "project", label: "A project" },
+      { value: "customer", label: "A customer" },
+    ],
+  },
+];
+const ABOUT = { agent: "Agent", project: "Project", customer: "Customer" };
+
 function MemoryPage() {
   const { memories, agents, approvals, change, request } = useBoss();
   const { agent: a, picker } = useAgent();
@@ -223,17 +257,21 @@ function MemoryPage() {
         <Stat name="Private memories" value={own.filter((m) => !m.shared.length).length} />
         <Stat name="Shared by it" value={own.filter((m) => m.shared.length).length} />
         <Stat name="Shared with it" value={shared.length} />
-        <Stat name="All memories" value={memories.length} note="Across AYRA and every agent" />
+        <Stat
+          name="Short-term"
+          value={own.filter((m) => m.term === "short").length}
+          note={`${own.filter((m) => m.term !== "short").length} long-term`}
+        />
       </div>
       <Glass
         title={`${a.name}'s memory`}
-        note="Private until you share it. Other agents never see a memory that isn't shared with them."
+        note="Kept apart from every other agent. Private until you share it; changing one keeps its earlier versions."
         action={
           <FormDialog
             title="Add a memory"
             submit="Save memory"
             trigger={<Button size="sm">Add memory</Button>}
-            fields={[{ name: "text", label: "What to remember", type: "textarea", required: true }]}
+            fields={MEMORY_FIELDS()}
             onSubmit={(v) =>
               change(
                 "system",
@@ -245,6 +283,8 @@ function MemoryPage() {
                     text: v["text"] ?? "",
                     at: nowIso(),
                     shared: [],
+                    term: v["term"] === "short" ? "short" : "long",
+                    about: (v["about"] || "agent") as NonNullable<Memory["about"]>,
                   }),
               )
             }
@@ -262,9 +302,40 @@ function MemoryPage() {
                     <p className="leading-snug break-words">{m.text}</p>
                     <p className="mt-1 text-sm text-muted-foreground">Saved {ago(m.at)}</p>
                   </div>
-                  <Pill tone={m.shared.length ? "mint" : "plain"}>
-                    {m.shared.length ? "Shared" : "Private"}
-                  </Pill>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Pill tone={m.term === "short" ? "lime" : "plain"}>
+                      {m.term === "short" ? "Short-term" : "Long-term"}
+                    </Pill>
+                    <Pill>{ABOUT[m.about ?? "agent"]}</Pill>
+                    <Pill tone={m.shared.length ? "mint" : "plain"}>
+                      {m.shared.length ? "Shared" : "Private"}
+                    </Pill>
+                  </div>
+                  <FormDialog
+                    title="Change this memory"
+                    description="The wording it has now is kept as an earlier version."
+                    submit="Save changes"
+                    trigger={
+                      <Button size="sm" variant="secondary">
+                        Change
+                      </Button>
+                    }
+                    fields={MEMORY_FIELDS(m)}
+                    onSubmit={(v) =>
+                      change("system", `Changed a memory of ${a.name}`, (s) => {
+                        const x = s.memories.find((y) => y.id === m.id);
+                        if (!x) return;
+                        const text = v["text"] ?? "";
+                        if (text && text !== x.text) {
+                          x.versions = [...(x.versions ?? []), { text: x.text, at: x.at }];
+                          x.text = text;
+                          x.at = nowIso();
+                        }
+                        x.term = v["term"] === "short" ? "short" : "long";
+                        x.about = (v["about"] || "agent") as NonNullable<Memory["about"]>;
+                      })
+                    }
+                  />
                   <Button
                     size="sm"
                     variant="ghost"
@@ -282,6 +353,20 @@ function MemoryPage() {
                     {asked(m.id) ? "Deletion requested" : "Request deletion"}
                   </Button>
                 </div>
+                {!!m.versions?.length && (
+                  <div className="mt-3">
+                    <p className="mb-1 text-sm text-muted-foreground">
+                      Earlier versions ({m.versions.length})
+                    </p>
+                    <ol className="space-y-1 text-sm">
+                      {[...m.versions].reverse().map((v) => (
+                        <li key={v.at} className="break-words text-muted-foreground">
+                          {dayTime(v.at)}: {v.text}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
                 <p className="mt-3 mb-2 text-sm text-muted-foreground">Shared with</p>
                 <Chips
                   label="Shared with"
@@ -325,28 +410,61 @@ function MemoryPage() {
 function Performance() {
   const s = useBoss();
   return (
-    <Glass title="Agent performance" note="Counted from tasks, access and the activity history.">
-      <ul>
-        {s.agents.map((a) => {
-          const mine = s.tasks.filter((t) => t.owner === a.id);
-          const done = mine.filter((t) => t.status === "done").length;
-          const stuck = mine.filter((t) => t.status === "failed" || t.status === "blocked").length;
-          const acts = s.events.filter((e) => e.actor === a.name || e.text.includes(a.name));
-          const perms = PERMISSIONS.filter((p) => a.perms?.[p.id]).length;
-          const res = RESOURCES.filter((r) => a.resources?.[r.id]).length;
-          return (
-            <Row
-              key={a.id}
-              lead={<Monogram name={a.name} on={a.on} />}
-              title={a.name}
-              tag={<Pill tone={STATE_TONE[agentState(s, a)]}>{agentState(s, a)}</Pill>}
-              detail={`${done} of ${mine.length} tasks done, ${stuck} stuck. ${perms} permissions, ${res} resources. ${acts[0] ? `Last activity ${ago(acts[0].at)}` : "No activity yet"}`}
-            >
-              <Pill>{acts.length} actions</Pill>
-            </Row>
-          );
-        })}
-      </ul>
-    </Glass>
+    <div className="space-y-4">
+      <Glass
+        title="Resource use"
+        note="What each agent holds right now. Computing time and cost appear when the AI brain is connected."
+      >
+        <ul>
+          {s.agents.map((a) => {
+            const tools = Object.values(a.tools).filter(Boolean).length;
+            const res = RESOURCES.filter((r) => a.resources?.[r.id]);
+            const open = s.tasks.filter((t) => t.owner === a.id && t.status !== "done").length;
+            const mem = s.memories.filter((m) => m.scope === a.id).length;
+            const logins = s.keys.filter((k) => k.access.includes(a.id)).length;
+            return (
+              <Row
+                key={a.id}
+                lead={<Monogram name={a.name} on={a.on} />}
+                title={a.name}
+                detail={
+                  res.length ? `Resources: ${res.map((r) => r.name).join(", ")}` : "No resources"
+                }
+              >
+                <Pill>{tools} tools</Pill>
+                <Pill>{open} open tasks</Pill>
+                <Pill>{mem} memories</Pill>
+                <Pill>{logins} logins</Pill>
+              </Row>
+            );
+          })}
+        </ul>
+      </Glass>
+      <Glass title="Agent performance" note="Counted from tasks, access and the activity history.">
+        <ul>
+          {s.agents.map((a) => {
+            const mine = s.tasks.filter((t) => t.owner === a.id);
+            const done = mine.filter((t) => t.status === "done").length;
+            const stuck = mine.filter(
+              (t) => t.status === "failed" || t.status === "blocked",
+            ).length;
+            const acts = s.events.filter((e) => e.actor === a.name || e.text.includes(a.name));
+            const perms = PERMISSIONS.filter((p) => a.perms?.[p.id]).length;
+            const res = RESOURCES.filter((r) => a.resources?.[r.id]).length;
+            return (
+              <Row
+                key={a.id}
+                lead={<Monogram name={a.name} on={a.on} />}
+                title={a.name}
+                tag={<Pill tone={STATE_TONE[agentState(s, a)]}>{agentState(s, a)}</Pill>}
+                detail={`${done} of ${mine.length} tasks done, ${stuck} stuck. ${perms} permissions, ${res} resources. ${acts[0] ? `Last activity ${ago(acts[0].at)}` : "No activity yet"}`}
+              >
+                <Pill>{acts.length} actions</Pill>
+              </Row>
+            );
+          })}
+        </ul>
+      </Glass>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { briefing } from "@/lib/boss/ayra";
 import {
   agentState,
+  bottlenecks,
   insights,
   projectProgress,
   STATE_TONE,
@@ -98,6 +99,7 @@ export function FactoryView({ sub, tab }: { sub: string; tab: string }) {
           label="Monitoring pages"
           tabs={[
             { id: "agents", name: "Who is doing what", node: <MonitorView sub="agents" /> },
+            { id: "bottlenecks", name: "Bottlenecks & risks", node: <Bottlenecks /> },
             { id: "activity", name: "Activity log", node: <Activity /> },
             { id: "live", name: "Live health", node: <MonitorView sub="live" /> },
             { id: "services", name: "Services", node: <MonitorView sub="services" /> },
@@ -654,6 +656,70 @@ function Activity() {
         <Empty>What the Boss, AYRA and the agents do appears here as it happens.</Empty>
       )}
     </Glass>
+  );
+}
+
+function Bottlenecks() {
+  const s = useBoss();
+  const go = useGo();
+  const today = dayKey(new Date());
+  const stuck = bottlenecks(s, today);
+  const risks = insights(s, today).filter(
+    (i) => (i.level === "warn" || i.level === "critical") && i.view.startsWith("factory/"),
+  );
+  return (
+    <div className="grid gap-4 @3xl:grid-cols-2">
+      <Glass title="Bottlenecks" note="Where work is held up right now.">
+        {stuck.length === 0 ? (
+          <Empty>Nothing is held up. No task is stuck, late or waiting on a stuck one.</Empty>
+        ) : (
+          <ul>
+            {stuck.map((b) => (
+              <Row
+                key={b.id}
+                title={b.title}
+                detail={b.detail}
+                tag={
+                  <Pill tone={b.level === "critical" ? "red" : "lime"}>
+                    {b.level === "critical" ? "Failed" : "Slowing"}
+                  </Pill>
+                }
+              />
+            ))}
+          </ul>
+        )}
+        {stuck.length > 0 && (
+          <Button
+            className="mt-4"
+            size="sm"
+            variant="secondary"
+            onClick={() => go("factory/tasks")}
+          >
+            Open the task board
+          </Button>
+        )}
+      </Glass>
+      <Glass title="Project risks" note="Projects that may miss their goal as things stand.">
+        {risks.length === 0 ? (
+          <Empty>No project is at risk.</Empty>
+        ) : (
+          <ul>
+            {risks.map((i) => (
+              <Row
+                key={i.id}
+                title={i.title}
+                detail={i.detail}
+                tag={<Pill tone={LEVEL[i.level].tone}>{LEVEL[i.level].name}</Pill>}
+              >
+                <Button size="sm" variant="secondary" onClick={() => go(i.view)}>
+                  Open
+                </Button>
+              </Row>
+            ))}
+          </ul>
+        )}
+      </Glass>
+    </div>
   );
 }
 

@@ -12,7 +12,7 @@ import {
   releaseBlocker,
   startVersion,
 } from "@/lib/boss/factory";
-import { dayTime, uid } from "@/lib/boss/fmt";
+import { dayTime, nowIso, uid } from "@/lib/boss/fmt";
 import { deployTo, useBoss } from "@/lib/boss/store";
 import type { Check, EnvId, Product } from "@/lib/boss/types";
 
@@ -631,12 +631,8 @@ function Deploy({ p }: { p: Product }) {
         a.effect.productId === p.id &&
         a.effect.env === env,
     );
-  const later = [
-    "Domains and SSL",
-    "Docker containers",
-    "Environment variables",
-    "Database migrations",
-  ];
+  const edit = useEdit(p);
+  const setup = p.setup ?? { domain: "", vars: "", migrations: "" };
   return (
     <div className="grid gap-4 @3xl:grid-cols-2">
       <Glass
@@ -685,11 +681,59 @@ function Deploy({ p }: { p: Product }) {
           })}
         </ul>
       </Glass>
-      <Glass title="Server setup" note="These start working when a server is connected.">
+      <Glass
+        title="Server setup"
+        note="Written down here so it is ready. It is applied when a server is connected."
+        action={
+          <FormDialog
+            title="Server setup"
+            submit="Save setup"
+            trigger={
+              <Button size="sm" variant="secondary">
+                Edit setup
+              </Button>
+            }
+            fields={[
+              {
+                name: "domain",
+                label: "Domain",
+                value: setup.domain,
+                placeholder: "app.example.com",
+              },
+              {
+                name: "vars",
+                label: "Environment variable names, separated by commas",
+                value: setup.vars,
+                placeholder: "API_URL, MAIL_FROM",
+              },
+              {
+                name: "migrations",
+                label: "Database migrations to run",
+                type: "textarea",
+                value: setup.migrations,
+              },
+            ]}
+            onSubmit={(v) =>
+              edit(`Changed the server setup of ${p.name}`, (x) => {
+                x.setup = {
+                  domain: v["domain"] ?? "",
+                  vars: v["vars"] ?? "",
+                  migrations: v["migrations"] ?? "",
+                };
+              })
+            }
+          />
+        }
+      >
         <ul>
-          {later.map((l) => (
-            <Row key={l} title={l} tag={<Pill>Not connected</Pill>} />
-          ))}
+          <Row title="Domain" detail={setup.domain || "Not set"} />
+          <Row title="SSL certificate" tag={<Pill>Not connected</Pill>} />
+          <Row title="Docker containers" tag={<Pill>Not connected</Pill>} />
+          <Row
+            title="Environment variables"
+            detail={setup.vars || "None listed. Only names are kept here, never values."}
+          />
+          <Row title="Database migrations" detail={setup.migrations || "None planned"} />
         </ul>
       </Glass>
     </div>
@@ -725,6 +769,8 @@ function Health({ p }: { p: Product }) {
 
 function Rollback({ p }: { p: Product }) {
   const { request, approvals } = useBoss();
+  const edit = useEdit(p);
+  const backups = [...(p.backups ?? [])].reverse();
   const back = previousStable(p);
   const asked = approvals.some(
     (a) => a.status === "pending" && a.effect?.type === "rollback" && a.effect.productId === p.id,
@@ -773,6 +819,40 @@ function Rollback({ p }: { p: Product }) {
           </ul>
         )}
       </Glass>
+      <div className="@3xl:col-span-2">
+        <Glass
+          title="Backup records"
+          note="A note that a backup was taken. Real backups and restores start when a server is connected."
+          action={
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!p.env.production}
+              onClick={() =>
+                edit(`Recorded a backup of ${p.name} ${p.env.production}`, (x) => {
+                  x.backups = [...(x.backups ?? []), { version: x.env.production, at: nowIso() }];
+                })
+              }
+            >
+              Record a backup
+            </Button>
+          }
+        >
+          {backups.length === 0 ? (
+            <Empty>
+              {p.env.production
+                ? "No backup recorded yet."
+                : "Backups are recorded once a version runs in production."}
+            </Empty>
+          ) : (
+            <ul>
+              {backups.map((b) => (
+                <Row key={b.at} title={`Production ${b.version}`} detail={dayTime(b.at)} />
+              ))}
+            </ul>
+          )}
+        </Glass>
+      </div>
     </div>
   );
 }

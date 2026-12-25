@@ -8,9 +8,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { byPriority } from "@/lib/boss/factory";
 import { day, dayKey } from "@/lib/boss/fmt";
 import { newTask, useBoss } from "@/lib/boss/store";
-import type { State, Task, TaskStatus } from "@/lib/boss/types";
+import type { Priority, State, Task, TaskStatus } from "@/lib/boss/types";
 import { cn } from "@/lib/utils";
 
 import { Empty, ExampleTag, FormDialog, Glass, Pill, SureButton, SwitchRow } from "../kit";
@@ -45,6 +46,17 @@ function AddTask() {
         },
         { name: "due", label: "Due date", type: "date" },
         {
+          name: "priority",
+          label: "Priority",
+          type: "select",
+          value: "normal",
+          options: [
+            { value: "high", label: "High, goes first" },
+            { value: "normal", label: "Normal" },
+            { value: "low", label: "Low" },
+          ],
+        },
+        {
           name: "after",
           label: "Wait for another task",
           type: "select",
@@ -69,6 +81,7 @@ function AddTask() {
                 owner: or(v["owner"]),
                 due: v["due"] ?? "",
                 after: or(v["after"]),
+                priority: (v["priority"] || "normal") as Priority,
               }),
             ),
         );
@@ -93,6 +106,8 @@ function TaskCard({ t }: { t: Task }) {
     <li className="glass rounded-xl p-3.5">
       <p className="leading-snug font-medium break-words">{t.title}</p>
       <div className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
+        {t.priority === "high" && <Pill tone="lime">High priority</Pill>}
+        {t.priority === "low" && <Pill>Low priority</Pill>}
         {t.due && (
           <Pill tone={late ? "red" : "plain"}>{late ? `Late, ${day(t.due)}` : day(t.due)}</Pill>
         )}
@@ -193,7 +208,7 @@ function Board() {
       ) : (
         <div className="grid items-start gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
           {COLUMNS.map((c) => {
-            const list = tasks.filter((t) => t.status === c.id);
+            const list = byPriority(tasks.filter((t) => t.status === c.id));
             return (
               <section key={c.id} className="well min-w-0 rounded-2xl p-3">
                 <h3 className="flex items-center gap-2.5 px-1 pb-3 font-semibold">
