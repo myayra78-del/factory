@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { dayKey, dayTime, money } from "@/lib/boss/fmt";
-import { AREA_ICONS } from "@/lib/boss/modules";
+import { AREA_ICONS, moduleById } from "@/lib/boss/modules";
 import { useGo } from "@/lib/boss/nav";
 import { useBoss } from "@/lib/boss/store";
 import type { BossEvent } from "@/lib/boss/types";
@@ -73,22 +73,88 @@ function Summary() {
   const total = (type: "in" | "out") =>
     s.transactions.filter((t) => t.type === type).reduce((n, t) => n + t.amount, 0);
   const rows: {
-    id: keyof typeof AREA_ICONS;
+    id: string;
+    icon: string;
     view: string;
     name: string;
     line: string;
     data: () => string[][];
   }[] = [
     {
+      id: "projects",
+      icon: moduleById("factory")?.icon ?? "",
+      view: "factory/projects",
+      name: "Project report",
+      line: `${s.projects.filter((p) => p.status === "active").length} active, ${s.projects.filter((p) => p.status === "done").length} completed`,
+      data: () => [
+        ["Project", "Goal", "Status", "Deadline", "Team", "Tasks done", "Tasks", "Example"],
+        ...s.projects.map((p) => {
+          const mine = s.tasks.filter((t) => t.projectId === p.id);
+          return [
+            p.name,
+            p.goal,
+            p.status,
+            p.deadline,
+            p.team.map((id) => s.agents.find((a) => a.id === id)?.name ?? id).join("; "),
+            String(mine.filter((t) => t.status === "done").length),
+            String(mine.length),
+            p.example ? "yes" : "",
+          ];
+        }),
+      ],
+    },
+    {
+      id: "products",
+      icon: moduleById("manufacturing")?.icon ?? "",
+      view: "manufacturing/releases",
+      name: "Release report",
+      line: `${s.products.length === 1 ? "1 product" : `${s.products.length} products`}, ${s.products.filter((p) => p.env.production).length} in production`,
+      data: () => [
+        [
+          "Product",
+          "Version",
+          "Build",
+          "Release",
+          "Development",
+          "Staging",
+          "Production",
+          "Example",
+        ],
+        ...s.products.map((p) => [
+          p.name,
+          p.version,
+          p.build,
+          p.release,
+          p.env.development,
+          p.env.staging,
+          p.env.production,
+          p.example ? "yes" : "",
+        ]),
+      ],
+    },
+    {
       id: "approvals",
+      icon: AREA_ICONS.approvals,
       view: "approvals/history",
       name: "Approvals report",
       line: `${s.approvals.filter((a) => a.status === "approved").length} approved, ${s.approvals.filter((a) => a.status === "rejected").length} rejected, ${s.approvals.filter((a) => a.status === "pending").length} waiting`,
       data: () => [
-        ["Request", "Type", "From", "Status", "Amount", "Note", "Asked", "Decided", "Example"],
+        [
+          "Request",
+          "Type",
+          "Priority",
+          "From",
+          "Status",
+          "Amount",
+          "Note",
+          "Asked",
+          "Decided",
+          "Example",
+        ],
         ...s.approvals.map((a) => [
           a.title,
           a.kind,
+          a.priority ?? "normal",
           a.from,
           a.status,
           String(a.amount ?? ""),
@@ -101,6 +167,7 @@ function Summary() {
     },
     {
       id: "finance",
+      icon: AREA_ICONS.finance,
       view: "approvals/financial/overview",
       name: "Financial report",
       line: `${money(total("in"), s.currency)} in, ${money(total("out"), s.currency)} out`,
@@ -119,14 +186,16 @@ function Summary() {
     },
     {
       id: "tasks",
+      icon: AREA_ICONS.tasks,
       view: "factory/tasks",
       name: "Task report",
       line: `${s.tasks.filter((t) => t.status === "done").length} done, ${s.tasks.filter((t) => t.status !== "done").length} open`,
       data: () => [
-        ["Task", "Owner", "Due", "Status", "Created", "Example"],
+        ["Task", "Owner", "Priority", "Due", "Status", "Created", "Example"],
         ...s.tasks.map((t) => [
           t.title,
           s.agents.find((a) => a.id === t.owner)?.name ?? "",
+          t.priority ?? "normal",
           t.due,
           t.status,
           t.createdAt,
@@ -136,6 +205,7 @@ function Summary() {
     },
     {
       id: "meetings",
+      icon: AREA_ICONS.meetings,
       view: "factory/meetings/list",
       name: "Meeting report",
       line: `${s.meetings.filter((m) => m.held).length} held, ${s.meetings.filter((m) => !m.held).length} planned`,
@@ -154,6 +224,7 @@ function Summary() {
     },
     {
       id: "agents",
+      icon: AREA_ICONS.agents,
       view: "control/agents",
       name: "Agent report",
       line: `${s.agents.filter((a) => a.on).length} on, ${s.agents.filter((a) => !a.on).length} off`,
@@ -176,12 +247,7 @@ function Summary() {
     >
       <ul>
         {rows.map((r) => (
-          <Row
-            key={r.id}
-            title={r.name}
-            detail={r.line}
-            lead={<ModuleIcon src={AREA_ICONS[r.id]} />}
-          >
+          <Row key={r.id} title={r.name} detail={r.line} lead={<ModuleIcon src={r.icon} />}>
             <Button size="sm" variant="ghost" onClick={() => go(r.view)}>
               Open
             </Button>

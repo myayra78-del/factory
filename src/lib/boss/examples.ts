@@ -136,6 +136,7 @@ export function exampleRecords() {
       status: "pending",
       note: "",
       createdAt: at(0, 10),
+      priority: "high",
       effect: { type: "release", productId: "ex-pr2" },
       example,
     },

@@ -24,6 +24,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { dayKey, dayTime, nowIso, uid } from "@/lib/boss/fmt";
 import { newTask, useBoss } from "@/lib/boss/store";
@@ -295,7 +302,9 @@ function FollowUps({ open }: { open: (id: string) => void }) {
 }
 
 function MeetingDialog({ id, close }: { id: string | null; close: () => void }) {
-  const { meetings, workflows, change, quiet } = useBoss();
+  const { meetings, workflows, agents, bossName, change, quiet } = useBoss();
+  const [said, setSaid] = useState("");
+  const [speaker, setSpeaker] = useState("");
   const [decision, setDecision] = useState("");
   const [action, setAction] = useState("");
   const [owner, setOwner] = useState("");
@@ -305,6 +314,9 @@ function MeetingDialog({ id, close }: { id: string | null; close: () => void }) 
       const x = s.meetings.find((y) => y.id === id);
       if (x) fn(x);
     });
+  const speakers = [
+    ...new Set([bossName, "AYRA", ...(m?.guests ?? []), ...agents.map((a) => a.name)]),
+  ];
   const type = (key: "agenda" | "notes", value: string) =>
     quiet((s) => {
       const x = s.meetings.find((y) => y.id === id);
@@ -340,6 +352,58 @@ function MeetingDialog({ id, close }: { id: string | null; close: () => void }) 
                 onChange={(e) => type("notes", e.target.value)}
               />
             </div>
+          </div>
+          <div>
+            <h4 className="font-semibold">Discussion</h4>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Who said what, in order. Agents speak here by themselves once the AI brain is
+              connected; until then you write it down.
+            </p>
+            <ol className="mt-2 space-y-1.5">
+              {(m.thread ?? []).map((r) => (
+                <li key={r.id} className="well rounded-lg px-3 py-2 text-sm break-words">
+                  <b className="font-semibold">{r.who}</b>{" "}
+                  <span className="text-muted-foreground">{dayTime(r.at)}</span>
+                  <span className="mt-0.5 block">{r.text}</span>
+                </li>
+              ))}
+            </ol>
+            <form
+              className="mt-2 flex flex-wrap gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const text = said.trim();
+                if (!text) return;
+                const who = speaker || speakers[0] || bossName;
+                edit(`${who} spoke in "${m.title}"`, (x) => {
+                  x.thread = [...(x.thread ?? []), { id: uid(), who, text, at: nowIso() }];
+                });
+                setSaid("");
+              }}
+            >
+              <Select value={speaker || speakers[0] || bossName} onValueChange={setSpeaker}>
+                <SelectTrigger aria-label="Who spoke" className="h-10 w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {speakers.map((n) => (
+                    <SelectItem key={n} value={n}>
+                      {n}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                value={said}
+                onChange={(e) => setSaid(e.target.value)}
+                aria-label="What was said"
+                placeholder="What was said"
+                className="min-w-40 flex-1"
+              />
+              <Button type="submit" variant="secondary" className="h-10">
+                Add
+              </Button>
+            </form>
           </div>
           <div>
             <h4 className="font-semibold">Decisions</h4>

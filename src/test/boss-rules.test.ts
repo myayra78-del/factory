@@ -267,6 +267,24 @@ describe("factory rules", () => {
   });
 });
 
+describe("approval priority and rejected releases", () => {
+  it("lists a high priority request before older normal ones", () => {
+    s().request({ title: "Normal", kind: "agent", detail: "" });
+    s().request({ title: "Low", kind: "agent", detail: "", priority: "low" });
+    s().request({ title: "High", kind: "agent", detail: "", priority: "high" });
+    expect(byPriority(s().approvals).map((a) => a.title)).toEqual(["High", "Normal", "Low"]);
+  });
+
+  it("a release the Boss rejects stops being a candidate and is never approved", () => {
+    s().setExamples(true);
+    const ask = s().approvals.find((a) => a.effect?.type === "release");
+    s().decide(ask?.id ?? "", "rejected", "Not yet");
+    const p = s().products.find((x) => x.id === "ex-pr2");
+    expect(p?.release).toBe("rejected");
+    expect(deployBlocker(p as Product, "production")).toContain("approved release");
+  });
+});
+
 describe("task priority and bottlenecks", () => {
   it("puts high priority first and low last", () => {
     const list = byPriority([
