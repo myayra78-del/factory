@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { areaOf, deciderOf, EXPIRY_DAYS, releaseBlocker } from "@/lib/boss/factory";
+import { areaOf, byPriority, deciderOf, EXPIRY_DAYS, releaseBlocker } from "@/lib/boss/factory";
 import { ago, dayTime, money } from "@/lib/boss/fmt";
 import { useBoss } from "@/lib/boss/store";
-import type { Approval, Area, State } from "@/lib/boss/types";
+import type { Approval, Area, Priority, State } from "@/lib/boss/types";
 
 import {
   Empty,
@@ -99,6 +99,17 @@ function NewRequest({ area }: { area?: Area }) {
           value: area ?? "permission",
           options: Object.entries(AREAS).map(([value, k]) => ({ value, label: k.name })),
         },
+        {
+          name: "priority",
+          label: "Priority",
+          type: "select",
+          value: "normal",
+          options: [
+            { value: "high", label: "High, shown first" },
+            { value: "normal", label: "Normal" },
+            { value: "low", label: "Low" },
+          ],
+        },
         { name: "amount", label: "Amount, if it involves money", type: "number" },
         { name: "detail", label: "Why, and the evidence", type: "textarea" },
       ]}
@@ -110,6 +121,7 @@ function NewRequest({ area }: { area?: Area }) {
             picked === "financial" ? "financial" : picked === "permission" ? "agent" : "critical",
           area: picked,
           detail: v["detail"] ?? "",
+          priority: (v["priority"] || "normal") as Priority,
           ...(v["amount"] ? { amount: Number(v["amount"]) } : {}),
         });
       }}
@@ -148,6 +160,8 @@ function Card({ a, children }: { a: Approval; children: ReactNode }) {
             <Pill tone={boss ? "lime" : "plain"}>
               {boss ? "Needs the Boss" : "AYRA may decide"}
             </Pill>
+            {a.priority === "high" && <Pill tone="red">High priority</Pill>}
+            {a.priority === "low" && <Pill>Low priority</Pill>}
             <ExampleTag show={a.example} />
           </div>
           <h3 className="mt-3 text-xl font-semibold break-words">{a.title}</h3>
@@ -221,13 +235,13 @@ function Counts({ list }: { list: Approval[] }) {
 
 function Inbox() {
   const approvals = useBoss((s) => s.approvals);
-  const pending = approvals.filter((a) => a.status === "pending");
+  const pending = byPriority(approvals.filter((a) => a.status === "pending"));
   return (
     <div className="space-y-4">
       <Counts list={approvals} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-[60ch] text-sm text-muted-foreground">
-          Every request from every agent, newest first. A request left unanswered for {EXPIRY_DAYS}{" "}
+          Every request from every agent, high priority first, then newest. A request left unanswered for {EXPIRY_DAYS}{" "}
           days expires and nothing it asked for happens.
         </p>
         <NewRequest />
@@ -247,7 +261,7 @@ function Inbox() {
 function Desk({ area }: { area: Area }) {
   const approvals = useBoss((s) => s.approvals);
   const mine = approvals.filter((a) => areaOf(a) === area);
-  const pending = mine.filter((a) => a.status === "pending");
+  const pending = byPriority(mine.filter((a) => a.status === "pending"));
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -273,7 +287,9 @@ function Desk({ area }: { area: Area }) {
 
 function AyraAuthority() {
   const { approvals, change } = useBoss();
-  const hers = approvals.filter((a) => a.status === "pending" && deciderOf(a) === "ayra");
+  const hers = byPriority(
+    approvals.filter((a) => a.status === "pending" && deciderOf(a) === "ayra"),
+  );
   return (
     <div className="space-y-4">
       <Rules />
@@ -311,7 +327,9 @@ function AyraAuthority() {
 
 function SendToBoss() {
   const approvals = useBoss((s) => s.approvals);
-  const list = approvals.filter((a) => a.status === "pending" && deciderOf(a) === "boss");
+  const list = byPriority(
+    approvals.filter((a) => a.status === "pending" && deciderOf(a) === "boss"),
+  );
   return (
     <div className="space-y-4">
       <p className="max-w-[60ch] text-sm text-muted-foreground">

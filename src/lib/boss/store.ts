@@ -370,6 +370,12 @@ export const useBoss = create<State & Actions>()(
           }[status];
           log(s, "approvals", `${verb}: ${a.title}`, status === "approved" ? "good" : "info");
           if (status === "approved" && a.effect) applyEffect(s, a.effect, a.from);
+          if (status !== "approved" && a.effect?.type === "release") {
+            // A release the Boss turned down is no longer a candidate.
+            const id = a.effect.productId;
+            const p = s.products.find((x) => x.id === id);
+            if (p && p.release === "candidate") p.release = "rejected";
+          }
           if (status === "rejected" && s.workflows.rejected) {
             s.tasks.unshift(newTask({ title: `Follow up on rejected request: ${a.title}` }));
             log(s, "tasks", `Added a follow-up task for "${a.title}"`, "info", "Automation");

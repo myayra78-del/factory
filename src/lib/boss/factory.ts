@@ -231,7 +231,7 @@ export function insights(s: State, today: string): Insight[] {
 
 const RANK = { high: 0, normal: 1, low: 2 };
 /** High priority first; tasks of the same priority keep their order. */
-export const byPriority = (tasks: Task[]) =>
+export const byPriority = <T extends Pick<Task, "priority">>(tasks: T[]) =>
   [...tasks].sort((a, b) => RANK[a.priority ?? "normal"] - RANK[b.priority ?? "normal"]);
 
 /** An agent with this many open tasks is holding work up. */

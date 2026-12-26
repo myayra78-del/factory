@@ -8,7 +8,7 @@ import { memoriesFor } from "@/lib/boss/memory";
 import { RESOURCES, TOOLS } from "@/lib/boss/modules";
 import { useGo } from "@/lib/boss/nav";
 import { useBoss } from "@/lib/boss/store";
-import type { Finding } from "@/lib/boss/types";
+import type { Finding, TaskStatus } from "@/lib/boss/types";
 
 import {
   Choice,
@@ -47,6 +47,15 @@ export function useAgent() {
   );
   return { agents, agent, picker };
 }
+
+const TASK_WORDS: Record<TaskStatus, string> = {
+  queued: "In the queue",
+  doing: "In progress",
+  review: "To check",
+  blocked: "Blocked",
+  failed: "Failed",
+  done: "Done",
+};
 
 function AgentWorkspace() {
   const s = useBoss();
@@ -101,7 +110,7 @@ function AgentWorkspace() {
                 />
               ))}
               {tasks.map((t) => (
-                <Row key={t.id} title={t.title} tag={<Pill>{t.status}</Pill>} />
+                <Row key={t.id} title={t.title} tag={<Pill>{TASK_WORDS[t.status]}</Pill>} />
               ))}
             </ul>
           )}

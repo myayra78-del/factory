@@ -76,6 +76,8 @@ export type Approval = {
   status: "pending" | "approved" | "rejected" | "changes" | "expired";
   /** Set when the request names its desk; otherwise it is worked out from kind and effect. */
   area?: Area;
+  /** Missing means normal. High is shown first in every inbox. */
+  priority?: Priority;
   /** Who must decide. AYRA decides only inside the authority the Boss gave her. */
   to?: "ayra" | "boss";
   note: string;
@@ -119,6 +121,8 @@ export type Subscription = {
 };
 
 export type ActionItem = { id: string; text: string; owner: string; done: boolean };
+/** One thing said in a meeting, written down with who said it. */
+export type Remark = { id: string; who: string; text: string; at: string };
 
 export type Meeting = {
   id: string;
@@ -130,6 +134,8 @@ export type Meeting = {
   notes: string;
   decisions: string[];
   actions: ActionItem[];
+  /** The discussion, oldest first. Missing means nothing was written down. */
+  thread?: Remark[];
   held: boolean;
   example?: boolean;
 };
