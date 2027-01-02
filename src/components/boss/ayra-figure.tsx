@@ -6,6 +6,7 @@ import mouthAh from "@/assets/ayra-mouth-ah.webp.asset.json";
 import mouthOh from "@/assets/ayra-mouth-oh.webp.asset.json";
 import portrait from "@/assets/ayra-portrait.webp.asset.json";
 import { useAyra } from "@/lib/boss/voice";
+import { useBoss } from "@/lib/boss/store";
 import { cn } from "@/lib/utils";
 
 // Where each expression sits on the portrait, as a share of its width and height.
@@ -15,24 +16,36 @@ const MOUTH = { left: "38.194%", top: "45.166%", width: "23.438%", height: "10.0
 export function AyraFigure({ className }: { className?: string }) {
   const mode = useAyra((s) => s.mode);
   const mouth = useAyra((s) => s.mouth);
+  const motion = useBoss((s) => s.prefs.motion);
   const [blink, setBlink] = useState(false);
   const figure = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     let t = 0;
     const next = (delay: number) => {
       t = window.setTimeout(() => {
         setBlink(true);
         t = window.setTimeout(() => {
           setBlink(false);
-          next(Math.random() < 0.18 ? 180 : 2200 + Math.random() * 3600);
-        }, 130);
+          next(2800 + Math.random() * 3200);
+        }, 110);
       }, delay);
     };
-    next(1500);
-    return () => window.clearTimeout(t);
-  }, []);
+    const sync = () => {
+      window.clearTimeout(t);
+      setBlink(false);
+      if (motion && !media.matches && !document.hidden) next(1800 + Math.random() * 1200);
+    };
+    sync();
+    media.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearTimeout(t);
+      media.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [motion]);
 
   useEffect(() => {
     // She leans a few pixels towards the pointer.
@@ -40,6 +53,7 @@ export function AyraFigure({ className }: { className?: string }) {
       const el = figure.current;
       if (
         !el ||
+        !motion ||
         e.pointerType === "touch" ||
         window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
         el.closest(".still")
@@ -48,9 +62,20 @@ export function AyraFigure({ className }: { className?: string }) {
       el.style.setProperty("--px", `${((e.clientX / window.innerWidth - 0.5) * 9).toFixed(1)}px`);
       el.style.setProperty("--py", `${((e.clientY / window.innerHeight - 0.5) * 5).toFixed(1)}px`);
     };
+    const reset = () => {
+      figure.current?.style.setProperty("--px", "0px");
+      figure.current?.style.setProperty("--py", "0px");
+    };
+    reset();
     window.addEventListener("pointermove", lean, { passive: true });
-    return () => window.removeEventListener("pointermove", lean);
-  }, []);
+    window.addEventListener("blur", reset);
+    document.addEventListener("pointerleave", reset);
+    return () => {
+      window.removeEventListener("pointermove", lean);
+      window.removeEventListener("blur", reset);
+      document.removeEventListener("pointerleave", reset);
+    };
+  }, [motion]);
 
   return (
     <div className={cn("ayra-frame", className)}>
@@ -58,8 +83,11 @@ export function AyraFigure({ className }: { className?: string }) {
         ref={figure}
         data-mode={mode}
         data-mouth={mouth}
+        data-blink={blink}
+        data-motion={motion}
         className={cn(
           "ayra-figure",
+          mode === "listening" && "ayra-listen",
           mode === "thinking" && "ayra-think",
           mode === "speaking" && "ayra-talk",
         )}

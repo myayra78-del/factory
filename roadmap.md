@@ -5,6 +5,7 @@
 Focus exclusively on AYRA’s face, movement and lip-sync UI. Preserve her identity, existing design and portrait crop (`object-fit: cover`, `object-position: 50% 18%`). Use non-paid/local checks first. Do not remove unrelated existing app functionality as part of this scope reset.
 
 - [x] Local speech/body timing checked in the earlier avatar request: queued/start/stop/error/mute behavior, late-event protection, desktop/phone crop and reduced motion. Seven timing regression tests and focused Chromium checks passed then; these are approximate image cues, not certified accurate audible lip sync.
+- [x] Refined local blink scheduling, motion preference/visibility handling, word-boundary pauses and smoother listening/thinking/speaking body transitions. 64 tests passed, including 10 speech timing and 3 blink lifecycle tests; focused desktop/phone Chromium checks passed for start/pause/resume/stop/error/mute, transitions, reduced motion and unchanged cover / 50% 18% crop. Browser speech was mocked locally; audible lip-sync is not certified.
 - [ ] Realistic live facial animation and accurate audible lip-sync validation: waiting on an approved live-face integration and an actual audio/video test. Do not present image overlays as genuine live facial animation.
 - [ ] Tavus remains paused until a valid key is entered in the secure connection card. Do not retry or modify secrets; do not upload AYRA’s image or private conversations without separate permission.
 

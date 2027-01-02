@@ -102,4 +102,37 @@ describe("AYRA local speech timing", () => {
     expect(useAyra.getState().mode).toBe("speaking");
     expect(useAyra.getState().mouth).toBe("oh");
   });
+  it("closes between words until the next spoken word boundary", () => {
+    speak("a orange");
+    const u = current();
+    u.onstart?.();
+    u.onboundary?.({ charIndex: 0 });
+    vi.advanceTimersByTime(1000);
+    expect(useAyra.getState().mouth).toBe("closed");
+    expect(useAyra.getState().mode).toBe("speaking");
+    u.onboundary?.({ charIndex: 2 });
+    expect(useAyra.getState().mouth).toBe("oh");
+  });
+  it("ignores boundaries before start and during pause", () => {
+    speak("apple orange");
+    const u = current();
+    u.onboundary?.({ charIndex: 6 });
+    expect(useAyra.getState().mouth).toBe("closed");
+    u.onstart?.();
+    u.onpause?.();
+    u.onboundary?.({ charIndex: 6 });
+    expect(useAyra.getState().mouth).toBe("closed");
+    u.onresume?.();
+    expect(useAyra.getState().mouth).toBe("ah");
+  });
+  it("resumes from the last cue rather than replaying the start of the word", () => {
+    speak("aop");
+    const u = current();
+    u.onstart?.();
+    vi.advanceTimersByTime(80);
+    expect(useAyra.getState().mouth).toBe("oh");
+    u.onpause?.();
+    u.onresume?.();
+    expect(useAyra.getState().mouth).toBe("oh");
+  });
 });

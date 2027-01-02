@@ -59,6 +59,9 @@ export function speak(text: string) {
   if (!text.trim()) return;
   const mine = turn;
   let anchor = { pos: 0, at: performance.now() };
+  let position = 0;
+  let running = false;
+  let boundaries = false;
   const rate = 14;
   const done = () => {
     if (mine !== turn) return;
@@ -70,13 +73,17 @@ export function speak(text: string) {
     if (mine !== turn) return;
     window.clearInterval(ticker);
     anchor.at = performance.now();
+    running = true;
     useAyra.setState({ mode: "speaking", mouth: shape(text.charAt(anchor.pos)) });
     ticker = window.setInterval(() => {
       if (mine !== turn) return;
-      const pos = Math.floor(anchor.pos + ((performance.now() - anchor.at) / 1000) * rate);
-      // Without boundary events, the estimate stops at the end of the text;
-      // only onend/onerror ends the actual speaking state.
-      const mouth = shape(text.charAt(pos));
+      position = Math.floor(anchor.pos + ((performance.now() - anchor.at) / 1000) * rate);
+      // Once word events are available, never race into the next word during
+      // a spoken pause. Without them this remains a text-paced approximation.
+      const wordLength = text.slice(anchor.pos).search(/\s|[.,?!;:]/);
+      const wordEnd = wordLength < 0 ? text.length : anchor.pos + wordLength;
+      if (boundaries) position = Math.min(position, wordEnd);
+      const mouth = shape(text.charAt(position));
       if (useAyra.getState().mouth !== mouth) useAyra.setState({ mouth });
     }, 80);
   };
@@ -92,13 +99,17 @@ export function speak(text: string) {
       u.pitch = 1.08;
       u.onstart = start;
       u.onboundary = (e) => {
-        if (mine !== turn) return;
-        anchor = { pos: e.charIndex, at: performance.now() };
-        useAyra.setState({ mouth: shape(text.charAt(e.charIndex)) });
+        if (mine !== turn || !running || !Number.isFinite(e.charIndex)) return;
+        position = Math.max(0, Math.min(text.length, Math.floor(e.charIndex)));
+        boundaries = true;
+        anchor = { pos: position, at: performance.now() };
+        useAyra.setState({ mouth: shape(text.charAt(position)) });
       };
       u.onpause = () => {
         if (mine !== turn) return;
         window.clearInterval(ticker);
+        running = false;
+        anchor.pos = position;
         useAyra.setState({ mode: "idle", mouth: "closed" });
       };
       u.onresume = start;
