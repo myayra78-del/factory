@@ -26,6 +26,12 @@ Focus on AYRA’s face, movement, local audio cues and exclusive Workspace UI. P
 - [x] Full five-answer event rehearsal passed at 1280×1800 and 390×844, plus custom script, stop, validation, restore and return to replies. 85 tests pass, focused lint clean. Cover/4% framing and visible headphones/chin reviewed.
 - [ ] Audible Q&A pronunciation, internal acoustic pauses and true audio onset/tail validation are blocked: sandbox Chromium reports no installed local voices. Native run correctly returns an error and no diagnostics; no remote fallback or external API/secret/server changes.
 
+## Local voice setup and waveform rerun
+
+- [x] Added local voice setup with official Windows/Mac guidance, detected voice count, refresh and strict local-only selection; native Chromium has no voices and correctly declines speech.
+- [x] Optional single recording mapped to an answer plus no-file Web Audio calibration. Both use decoded PCM/AudioContext-clock timing, distinct from speech-event timing; no uploads or remote APIs.
+- [x] Real Web Audio five-line calibration passed at 1280×1800, 1022×577 and 390×844, plus optional single file, stop, invalid file, script-edit clearing and return to replies. Current Factory Tasks screen setup also verified. Cover/4% framing and reply box unchanged. 91 tests pass, focused lint clean. Calibration is not spoken-script validation; user explicitly skipped recordings.
+
 ## Retired scope
 
 Previous server paths, Rust API contracts, core_factory tables, SKL/AMA routes, cross-domain readiness, deployment checks (#8), Franchise/Reseller demo and backup review (#9), and other Factory expansion tasks are no longer active. Retired does not mean completed or verified. Existing application code and data remain untouched.
@@ -42,3 +48,17 @@ These are mocked speech events with actual DOM frame sampling, not audible speec
 | 5 | 11 ms / 13 ms | 18 ms / 15 ms | 1 | 1 / 1 | 0.16° | 0 ms |
 
 Answer 5 ellipsis pause: 1000 ms in desktop and phone event rehearsals. Acoustic onset/tail: unmeasured for every line.
+
+## Real Web Audio calibration results
+
+No voices or recordings supplied; generated non-speech tones played through real Web Audio. These are PCM/audio-clock-to-render timings, not microphone/speaker acoustic measurements. Each line uses two tones separated by one second; 5 ms RMS windows and browser resampling yield approximately 1993 ms total silence in the 3000 ms file.
+
+| Line | Onset desktop / compact / phone | Tail desktop / compact / phone | Silent drift desktop / compact / phone |
+| --- | --- | --- | --- |
+| 1 | 26 ms / 35 ms / 23 ms | 39 ms / 30 ms / 30 ms | 32 ms / 41 ms / 38 ms |
+| 2 | 35 ms / 26 ms / 35 ms | 30 ms / 21 ms / 30 ms | 41 ms / 41 ms / 41 ms |
+| 3 | 26 ms / 26 ms / 26 ms | 21 ms / 28 ms / 39 ms | 41 ms / 41 ms / 32 ms |
+| 4 | 35 ms / 26 ms / 14 ms | 30 ms / 21 ms / 28 ms | 41 ms / 41 ms / 32 ms |
+| 5 | 26 ms / 14 ms / 26 ms | 28 ms / 28 ms / 39 ms | 41 ms / 32 ms / 32 ms |
+
+Cue peak 1, tilt peak 0.16°, 0–1 blinks per line. Measured sound-edge settling is nonzero and is not represented as perfect zero-tail lip sync. Spoken Hindi pronunciation, physical jaw motion and speaker/device latency remain unverified; no remote fallback used.
