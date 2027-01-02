@@ -3,7 +3,7 @@ import { persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 
 import { exampleRecords } from "./examples";
-import { isStale } from "./factory";
+import { effectBlocker, isStale, releaseBlocker } from "./factory";
 import { dayKey, nowIso, uid } from "./fmt";
 import { MODULES } from "./modules";
 import type {
@@ -353,6 +353,11 @@ export const useBoss = create<State & Actions>()(
             createdAt: nowIso(),
             ...input,
           };
+          if (a.effect?.type === "release" || a.effect?.type === "deploy") {
+            const productId = a.effect.productId;
+            const p = s.products.find((x) => x.id === productId);
+            if (p) a.effect.version ??= p.version;
+          }
           s.approvals.unshift(a);
           log(s, "approvals", `Asked for approval: ${a.title}`, "warn", a.from);
         }),
@@ -360,6 +365,22 @@ export const useBoss = create<State & Actions>()(
         set((s) => {
           const a = s.approvals.find((x) => x.id === id);
           if (!a || a.status !== "pending") return;
+          if (isStale(a)) {
+            a.status = "expired";
+            a.decidedAt = nowIso();
+            log(s, "approvals", `Expired without a decision: ${a.title}`, "warn");
+            return;
+          }
+          if (status === "approved" && a.effect) {
+            const blocker = effectBlocker(s, a.effect);
+            if (blocker) {
+              a.status = "changes";
+              a.note = blocker;
+              a.decidedAt = nowIso();
+              log(s, "approvals", `Approval blocked: ${a.title}. ${blocker}`, "warn");
+              return;
+            }
+          }
           a.status = status;
           a.note = note;
           a.decidedAt = nowIso();
@@ -385,7 +406,24 @@ export const useBoss = create<State & Actions>()(
         set((s) => {
           const a = s.approvals.find((x) => x.id === id);
           if (!a || a.status !== "changes") return;
+          if (a.effect?.type === "release") {
+            const productId = a.effect.productId;
+            const p = s.products.find((x) => x.id === productId);
+            if (!p || !a.effect.version || a.effect.version !== p.version) {
+              a.note = "The product changed. Submit a new request for the current version.";
+              log(s, "approvals", `Resubmission blocked: ${a.title}. ${a.note}`, "warn");
+              return;
+            }
+            const blocker = releaseBlocker(p);
+            if (blocker) {
+              a.note = blocker;
+              log(s, "approvals", `Resubmission blocked: ${a.title}. ${blocker}`, "warn");
+              return;
+            }
+            p.release = "candidate";
+          }
           a.status = "pending";
+          a.createdAt = nowIso();
           delete a.decidedAt;
           log(s, "approvals", `Sent again for approval: ${a.title}`, "warn");
         }),
@@ -460,6 +498,12 @@ export const useBoss = create<State & Actions>()(
           if (s.examples === on) return;
           s.examples = on;
           const ex = exampleRecords();
+          for (const a of ex.approvals) {
+            if (a.effect?.type !== "release" && a.effect?.type !== "deploy") continue;
+            const productId = a.effect.productId;
+            const p = ex.products.find((x) => x.id === productId);
+            if (p) a.effect.version = p.version;
+          }
           const keep = <T extends { example?: boolean }>(list: T[]) =>
             list.filter((r) => !r.example);
           s.approvals = [...(on ? ex.approvals : []), ...keep(s.approvals)];

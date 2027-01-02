@@ -184,9 +184,19 @@ export function Editor({ tab }: { tab: WorkTab }) {
       window.clearTimeout(timer);
       if (!pending || !view.current) return;
       pending = false;
-      void saveFromEditor(projectId, path, view.current.state.doc.toString()).then(() => {
-        if (alive && !pending) setSaving(false);
-      });
+      const text = view.current.state.doc.toString();
+      void saveFromEditor(projectId, path, text).then(
+        () => {
+          if (alive && !pending) setSaving(false);
+        },
+        () => {
+          if (!alive) return;
+          pending = true;
+          toast.error(
+            "Your changes could not be saved. Press Ctrl+S to retry before closing this tab.",
+          );
+        },
+      );
     };
     void readBytes(projectId, path).then(
       (data) => {

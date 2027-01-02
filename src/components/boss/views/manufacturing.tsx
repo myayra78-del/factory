@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
+  assembleSource,
   buildBlocker,
   bump,
   deployBlocker,
@@ -272,14 +273,8 @@ function Assembly({ p }: { p: Product }) {
           variant={p.assembled ? "secondary" : "default"}
           onClick={() =>
             edit(
-              `${p.assembled ? "Took apart" : "Assembled"} the source of ${p.name} ${p.version}`,
-              (x) => {
-                x.assembled = !p.assembled;
-                if (!x.assembled) {
-                  x.build = "wait";
-                  x.packaged = false;
-                }
-              },
+              `${p.assembled ? "Reassembled" : "Assembled"} the source of ${p.name} ${p.version}`,
+              assembleSource,
             )
           }
         >

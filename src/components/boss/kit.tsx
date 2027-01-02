@@ -218,19 +218,43 @@ export function FormDialog({
   onOpenChange?: (open: boolean) => void;
 }) {
   const [inner, setInner] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const open = openProp ?? inner;
   const setOpen = onOpenChange ?? setInner;
   const id = useId();
-  const handle = (e: FormEvent<HTMLFormElement>) => {
+  const handle = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (saving) return;
     const data = new FormData(e.currentTarget);
-    void onSubmit(
-      Object.fromEntries(fields.map((f) => [f.name, String(data.get(f.name) ?? "").trim()])),
+    const values = Object.fromEntries(
+      fields.map((f) => [f.name, String(data.get(f.name) ?? "").trim()]),
     );
-    setOpen(false);
+    if (fields.some((f) => f.required && !values[f.name])) {
+      setError("Fill in all required fields.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      await onSubmit(values);
+      setOpen(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "That didn't save. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!saving) {
+          setError("");
+          setOpen(next);
+        }
+      }}
+    >
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent>
         <DialogHeader>
@@ -278,8 +302,13 @@ export function FormDialog({
               </div>
             );
           })}
-          <Button type="submit" className="mt-1 mb-1 justify-self-start">
-            {submit}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <Button type="submit" disabled={saving} className="mt-1 mb-1 justify-self-start">
+            {saving ? "Saving…" : submit}
           </Button>
         </form>
       </DialogContent>

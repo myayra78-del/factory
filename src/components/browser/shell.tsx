@@ -23,6 +23,7 @@ import { FormDialog } from "../boss/kit";
 import { Notifications, Spaces, useWide } from "../boss/shell";
 import { Editor } from "./editor";
 import { Preview } from "./preview";
+import { BrowserTools } from "./tools";
 import { AddressBar, WebTab } from "./web";
 
 const route = getRouteApi("/browser");
@@ -40,7 +41,7 @@ export default function BrowserShell() {
   const { on, projectId } = useBoss((s) => s.browser);
   const ayraOpen = useBoss((s) => s.prefs.ayraOpen);
   const quiet = useBoss((s) => s.quiet);
-  useEffect(() => void refresh(), [projectId]);
+  useEffect(() => attempt(refresh()), [projectId]);
 
   if (!desktop && !w)
     return (
@@ -98,8 +99,18 @@ export default function BrowserShell() {
 
 function Work() {
   const b = useBoss((s) => s.browser);
+  const tool =
+    b.dock === "terminal" || b.dock === "console"
+      ? b.dock
+      : b.tool === "files"
+        ? "files"
+        : b.tool === "git"
+          ? "history"
+          : b.tool === "extensions"
+            ? "settings"
+            : null;
   const entries = useFiles((s) => s.entries);
-  const tab = activeTab(b, "main");
+  const tab = activeTab(b, b.focus);
   const project = b.projects.find((p) => p.id === b.projectId);
   useEffect(() => {
     if (!b.tabs.length) addTab({ kind: "start" });
@@ -142,6 +153,54 @@ function Work() {
           <Plus />
         </Button>
       </div>
+      <div
+        className="flex shrink-0 flex-wrap items-center gap-1 border-b p-2"
+        aria-label="Project tools"
+      >
+        <span className="mr-2 max-w-40 truncate text-sm text-muted-foreground">
+          {project?.name ?? "No project selected"}
+        </span>
+        {project && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => openPreview(project.id, "index.html", "main")}
+          >
+            <Play /> Preview
+          </Button>
+        )}
+        {(["files", "terminal", "history", "console", "settings"] as const).map((id) => (
+          <Button
+            key={id}
+            size="sm"
+            variant={tool === id ? "secondary" : "ghost"}
+            aria-pressed={tool === id}
+            onClick={() =>
+              arrange((x) => {
+                x.dock = tool !== id && (id === "terminal" || id === "console") ? id : null;
+                x.tool =
+                  tool !== id && id === "files"
+                    ? "files"
+                    : tool !== id && id === "history"
+                      ? "git"
+                      : tool !== id && id === "settings"
+                        ? "extensions"
+                        : null;
+              })
+            }
+          >
+            {id === "files"
+              ? "Files"
+              : id === "terminal"
+                ? "Terminal"
+                : id === "history"
+                  ? "Versions"
+                  : id === "console"
+                    ? "Console"
+                    : "Editor options"}
+          </Button>
+        ))}
+      </div>
       <div className="min-h-0 flex-1">
         {tab?.kind === "web" && <WebTab key={tab.id} tab={tab} />}
         {tab?.kind === "file" && <Editor key={`${tab.id}-${tab.path}`} tab={tab} />}
@@ -176,7 +235,9 @@ function Work() {
                     </Button>
                   }
                   fields={[{ name: "name", label: "Name", required: true }]}
-                  onSubmit={(v) => attempt(createProject(v["name"] ?? "", "page"))}
+                  onSubmit={async (v) => {
+                    await createProject(v["name"] ?? "", "page");
+                  }}
                 />
               </div>
               {project && (
@@ -211,7 +272,7 @@ function Work() {
                       fields={[
                         { name: "path", label: "Name", required: true, placeholder: "about.html" },
                       ]}
-                      onSubmit={(v) => attempt(createFile(project.id, cleanPath(v["path"] ?? "")))}
+                      onSubmit={(v) => createFile(project.id, cleanPath(v["path"] ?? ""))}
                     />
                   </div>
                 </>
@@ -220,6 +281,14 @@ function Work() {
           </div>
         )}
       </div>
+      {tool && (
+        <section
+          aria-label={`${tool} tools`}
+          className="max-h-[45%] shrink-0 overflow-auto border-t"
+        >
+          <BrowserTools tool={tool} projectId={b.projectId} />
+        </section>
+      )}
     </main>
   );
 }

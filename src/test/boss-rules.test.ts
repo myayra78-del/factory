@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { answer, parse } from "@/lib/boss/ayra";
 import {
+  assembleSource,
   bottlenecks,
   buildBlocker,
   byPriority,
   deciderOf,
   deployBlocker,
+  effectBlocker,
   previousStable,
   releaseBlocker,
+  startVersion,
 } from "@/lib/boss/factory";
 import { memoriesFor } from "@/lib/boss/memory";
 import { newTask, useBoss } from "@/lib/boss/store";
@@ -65,6 +68,21 @@ describe("power", () => {
 });
 
 describe("tasks", () => {
+  it("keeps explicit task commands with plan in the title out of the meeting calendar", () => {
+    answer("Add task Prepare a weekly plan by Friday");
+    answer("ask Orbit to plan the week by Friday");
+    expect(s().tasks.map((t) => t.title)).toEqual(["Plan the week", "Prepare a weekly plan"]);
+    expect(s().tasks[0]?.owner).toBe("orbit");
+    expect(s().tasks[0]?.due).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(s().meetings).toHaveLength(0);
+  });
+
+  it("opens the Factory Dashboard instead of the general overview", () => {
+    expect(parse("open factory dashboard", s().agents)).toEqual({
+      type: "open",
+      view: "factory/dashboard",
+    });
+  });
   it("waits for the task before it and needs a check before done", () => {
     s().quiet((d) => {
       d.tasks.push(
@@ -268,6 +286,99 @@ describe("factory rules", () => {
 });
 
 describe("approval priority and rejected releases", () => {
+  it("reassembles without taking source apart and clears old build and release checks", () => {
+    s().setExamples(true);
+    s().quiet((d) => {
+      const p = d.products.find((x) => x.id === "ex-pr2");
+      if (p) assembleSource(p);
+    });
+    const p = s().products.find((x) => x.id === "ex-pr2");
+    expect(p?.assembled).toBe(true);
+    expect(p?.build).toBe("wait");
+    expect(p?.packaged).toBe(false);
+    expect(p?.release).toBe("none");
+    expect(p?.gates).toEqual({
+      tests: "wait",
+      security: "wait",
+      quality: "wait",
+      requirements: "wait",
+    });
+  });
+  it("blocks legacy deployment approvals without a version snapshot", () => {
+    s().setExamples(true);
+    expect(
+      effectBlocker(s(), { type: "deploy", productId: "ex-pr2", env: "production" }),
+    ).toContain("does not identify a version");
+  });
+
+  it("blocks production when a previously approved release now has a failed quality gate", () => {
+    s().setExamples(true);
+    s().quiet((d) => {
+      const p = d.products.find((x) => x.id === "ex-pr2");
+      if (p) {
+        p.release = "approved";
+        p.gates.security = "fail";
+      }
+    });
+    const p = s().products.find((x) => x.id === "ex-pr2");
+    expect(deployBlocker(p as Product, "production")).toContain("Security checks");
+  });
+  it("restores a valid candidate when a changes-requested release is resubmitted", () => {
+    s().setExamples(true);
+    const ask = s().approvals.find((a) => a.effect?.type === "release");
+    s().decide(ask?.id ?? "", "changes", "Update notes");
+    s().resend(ask?.id ?? "");
+    expect(s().products.find((p) => p.id === "ex-pr2")?.release).toBe("candidate");
+    s().decide(ask?.id ?? "", "approved", "Checked");
+    expect(s().products.find((p) => p.id === "ex-pr2")?.release).toBe("approved");
+  });
+
+  it("does not deploy a newer version under an older approval", () => {
+    s().setExamples(true);
+    s().quiet((d) => {
+      const p = d.products.find((x) => x.id === "ex-pr2");
+      if (p) p.release = "approved";
+    });
+    s().request({
+      title: "Deploy 1.4.0",
+      kind: "critical",
+      detail: "",
+      effect: { type: "deploy", productId: "ex-pr2", env: "production" },
+    });
+    const id = s().approvals[0]?.id ?? "";
+    s().quiet((d) => {
+      const p = d.products.find((x) => x.id === "ex-pr2");
+      if (p) startVersion(p, "9.0.0");
+    });
+    s().decide(id, "approved", "");
+    expect(s().products.find((p) => p.id === "ex-pr2")?.env.production).toBe("1.3.2");
+    expect(s().approvals.find((a) => a.id === id)?.status).toBe("changes");
+  });
+
+  it("rechecks failed quality gates when a release approval is decided", () => {
+    s().setExamples(true);
+    const ask = s().approvals.find((a) => a.effect?.type === "release");
+    s().quiet((d) => {
+      const p = d.products.find((x) => x.id === "ex-pr2");
+      if (p) p.gates.tests = "fail";
+    });
+    s().decide(ask?.id ?? "", "approved", "");
+    expect(s().products.find((p) => p.id === "ex-pr2")?.release).not.toBe("approved");
+    expect(s().approvals.find((a) => a.id === ask?.id)?.note).toContain("Automated tests");
+  });
+
+  it("expires an old approval even before the scheduled sweep runs", () => {
+    s().request({
+      title: "Old payment",
+      kind: "financial",
+      detail: "",
+      createdAt: "2020-01-01T00:00:00Z",
+      effect: { type: "pay", to: "Anita", amount: 10 },
+    });
+    s().decide(s().approvals[0]?.id ?? "", "approved", "");
+    expect(s().approvals[0]?.status).toBe("expired");
+    expect(s().transactions).toHaveLength(0);
+  });
   it("lists a high priority request before older normal ones", () => {
     s().request({ title: "Normal", kind: "agent", detail: "" });
     s().request({ title: "Low", kind: "agent", detail: "", priority: "low" });

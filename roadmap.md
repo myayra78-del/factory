@@ -4,5 +4,14 @@
 - [ ] Later, when the Boss asks: real agent work (AI brain), sign-in and a shared database (needs Lovable Cloud), real builds, servers and deployments
 - [ ] Real names and roles of the factory agents (stand-ins in use: Orbit, Scout, Sage, Forge, Probe, Atlas, Nova, Ledger)
 - [x] Missing features from the brief (asked 25 Dec 2026): memory kinds and versions, task priority, bottlenecks and risks, resource use, server setup, backups
-- [ ] New right-hand agent side bar from the second brief (top bar with status, avatar, Key / Brain / Task / Mic row, Updates and Activity log, Auto / Manual, new composer)
+- [x] AYRA panel decision (2 Jan 2027): keep and polish the current panel; replacement brief is not being pursued.
 - [x] Phone layout of the 5 module screens (asked 24 Dec 2026): checked at 390x844 on 28 Dec 2026, no changes needed
+
+## Current frontend repair
+- [x] Repair confirmed command, release/deploy, memory, report and form defects; 33 regression tests pass.
+- [x] Connect existing Agent Browser terminal, files, history and console controls; local file operations, uploads, file/ZIP downloads, version saves and console exercised in the browser.
+- [x] Refine existing palette and shared depth without changing layout; desktop and phone screenshots reviewed.
+- [x] Verify module pages and repaired flows on desktop and phone: all 45 pages at 1280x1800 and 390x844, 31 tab interactions, AYRA task commands, release resubmission, stale deployment protection, memory edit/delete approval and task CSV ownership.
+- [ ] AI Gateway weekly summary from the earlier request: package installed but no summary implementation; outside this frontend-only repair.
+- [ ] Full device-specific verification of microphone, native print dialog, drag/reorder and every repeated row action; Chromium checks do not certify those paths or Safari.
+- [ ] Preview lazy-loading stalls during repeated full-page reloads: observed pending development lazy-module requests; normal sidebar navigation and focused flow checks pass, but the platform-level cause is not resolved here.

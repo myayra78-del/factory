@@ -214,7 +214,17 @@ function ToolPage({ id }: { id: keyof typeof TOOL_PAGES }) {
               this device.
             </p>
           </div>
-          <Button variant="lime" className="h-11 px-5" onClick={() => go("browser")}>
+          <Button
+            variant="lime"
+            className="h-11 px-5"
+            onClick={() => {
+              useBoss.getState().quiet((s) => {
+                s.browser.dock = id === "terminal" ? "terminal" : null;
+                s.browser.tool = id === "files" || id === "editor" ? "files" : null;
+              });
+              go("browser");
+            }}
+          >
             Open {page.title}
           </Button>
         </div>

@@ -136,8 +136,9 @@ export function KeyPanel() {
           onSubmit={async (v) => {
             const site = siteOf(v["url"] ?? "");
             if (!site) {
-              setBad("That website address doesn't look right. Try something like example.com.");
-              return;
+              throw new Error(
+                "That website address doesn't look right. Try something like example.com.",
+              );
             }
             setBad("");
             // The website tells its own name and icon. If it doesn't answer, its address will do.
@@ -211,7 +212,7 @@ export function KeyPanel() {
 }
 
 export function BrainPanel() {
-  const { memories, agents, brainOn, change } = useBoss();
+  const { memories, agents, brainOn, change, request, approvals } = useBoss();
   const [q, setQ] = useState("");
   const picked = useBoss((s) => s.talkTo);
   const setWho = (id: string) => useBoss.getState().quiet((s) => void (s.talkTo = id));
@@ -227,7 +228,11 @@ export function BrainPanel() {
   const edit = (m: Memory, text: string) =>
     change("system", `Edited a memory of ${nameOf(m.scope)}`, (s) => {
       const x = s.memories.find((y) => y.id === m.id);
-      if (x) x.text = text;
+      if (x && text && text !== x.text) {
+        x.versions = [...(x.versions ?? []), { text: x.text, at: x.at }];
+        x.text = text;
+        x.at = nowIso();
+      }
     });
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">
@@ -324,19 +329,46 @@ export function BrainPanel() {
                   ]}
                   onSubmit={(v) => edit(m, v["text"] ?? m.text)}
                 />
-                <SureButton
-                  onSure={() =>
-                    change(
-                      "system",
-                      `Deleted a memory of ${nameOf(m.scope)}`,
-                      (s) => void (s.memories = s.memories.filter((x) => x.id !== m.id)),
-                    )
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={approvals.some(
+                    (a) =>
+                      a.status === "pending" &&
+                      a.effect?.type === "forget" &&
+                      a.effect.memoryId === m.id,
+                  )}
+                  onClick={() =>
+                    request({
+                      title: `Delete a memory of ${nameOf(m.scope)}`,
+                      kind: "critical",
+                      area: "memory",
+                      detail: m.text,
+                      effect: { type: "forget", memoryId: m.id },
+                    })
                   }
                 >
-                  Delete
-                </SureButton>
+                  {approvals.some(
+                    (a) =>
+                      a.status === "pending" &&
+                      a.effect?.type === "forget" &&
+                      a.effect.memoryId === m.id,
+                  )
+                    ? "Waiting for approval"
+                    : "Delete"}
+                </Button>
               </span>
             </div>
+            {!!m.versions?.length && (
+              <details className="my-2 text-sm text-muted-foreground">
+                <summary className="cursor-pointer">Earlier versions ({m.versions.length})</summary>
+                {[...m.versions].reverse().map((v, i) => (
+                  <p key={`${v.at}-${i}`} className="mt-2 break-words">
+                    {v.text}
+                  </p>
+                ))}
+              </details>
+            )}
             <AgentChips
               ayra
               label="Agents who may read this"

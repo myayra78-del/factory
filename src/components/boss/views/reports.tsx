@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { dayKey, dayTime, money } from "@/lib/boss/fmt";
 import { AREA_ICONS, moduleById } from "@/lib/boss/modules";
 import { useGo } from "@/lib/boss/nav";
-import { useBoss } from "@/lib/boss/store";
+import { ownerName, useBoss } from "@/lib/boss/store";
 import type { BossEvent } from "@/lib/boss/types";
 import { cn } from "@/lib/utils";
 
@@ -194,7 +194,7 @@ function Summary() {
         ["Task", "Owner", "Priority", "Due", "Status", "Created", "Example"],
         ...s.tasks.map((t) => [
           t.title,
-          s.agents.find((a) => a.id === t.owner)?.name ?? "",
+          t.owner ? ownerName(s, t.owner) : "",
           t.priority ?? "normal",
           t.due,
           t.status,

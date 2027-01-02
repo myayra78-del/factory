@@ -4,6 +4,7 @@ import type {
   Approval,
   Area,
   Check,
+  Effect,
   EnvId,
   GateId,
   Level,
@@ -62,8 +63,26 @@ export function deployBlocker(p: Product, env: EnvId): string | null {
   if (!p.packaged) return "There is no package of this version yet.";
   if (env === "production" && p.release !== "approved")
     return "Production only takes an approved release.";
+  if (env === "production") {
+    const why = releaseBlocker(p);
+    if (why) return why;
+  }
   if (p.env[env] === p.version) return `Version ${p.version} is already there.`;
   return null;
+}
+
+/** Recheck the current product, not just the state when approval was requested. */
+export function effectBlocker(s: State, effect: Effect): string | null {
+  if (effect.type !== "release" && effect.type !== "deploy") return null;
+  const p = s.products.find((x) => x.id === effect.productId);
+  if (!p) return "This product no longer exists.";
+  if (!effect.version)
+    return "This older request does not identify a version. Submit a new request for the current version.";
+  if (effect.version && effect.version !== p.version)
+    return "The product version changed. Submit a new request for the current version.";
+  if (effect.type === "deploy") return deployBlocker(p, effect.env);
+  if (p.release !== "candidate") return "This version is no longer a release candidate.";
+  return releaseBlocker(p);
 }
 
 /** The version production ran before the current one, or "" when there is none. */
@@ -87,6 +106,12 @@ export function startVersion(p: Product, version: string) {
   p.gates = emptyGates();
   p.packaged = false;
   p.release = "none";
+}
+
+/** Reassembly collects source again and invalidates every old verification. */
+export function assembleSource(p: Product) {
+  startVersion(p, p.version);
+  p.assembled = true;
 }
 
 export const areaOf = (a: Approval): Area =>

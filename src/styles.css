@@ -95,15 +95,18 @@
   --radius: 0.75rem;
   --background: oklch(0.187 0.032 264);
   --foreground: oklch(0.97 0.006 264);
-  --navy: oklch(0.287 0.05 265);
-  --navy-deep: oklch(0.228 0.04 265);
-  --navy-lift: oklch(0.352 0.06 264);
-  --lime: oklch(0.956 0.158 119);
-  --mint: oklch(0.782 0.124 175);
+  --navy: oklch(0.287 0.058 265);
+  --navy-deep: oklch(0.224 0.046 265);
+  --navy-lift: oklch(0.358 0.07 264);
+  --lime: oklch(0.956 0.17 119);
+  --mint: oklch(0.794 0.14 175);
   --charcoal: oklch(0.3 0 0);
   --offwhite: oklch(0.893 0 0);
   --royal: oklch(0.44 0.149 258);
-  --iris: oklch(0.655 0.187 258);
+  --iris: oklch(0.674 0.199 258);
+  --surface-light: oklch(1 0 0 / 29%);
+  --surface-shade: oklch(0.08 0.032 264 / 92%);
+  --surface-glow: color-mix(in oklab, var(--mint) 12%, transparent);
   --ink: oklch(0.187 0.032 264);
   /* The studio backdrop painted into the agents' portraits, so a frame can continue it. */
   --backdrop: oklch(0.21 0.035 255);
@@ -172,13 +175,20 @@
 
 /* A sheet of thick glass: lit top edge, dark bottom edge, weight underneath. */
 @utility glass {
-  background: linear-gradient(165deg, oklch(1 0 0 / 11%), oklch(1 0 0 / 4%) 42%, oklch(1 0 0 / 6%));
-  backdrop-filter: blur(28px) saturate(1.25);
-  border: 1px solid oklch(1 0 0 / 9%);
+  background: linear-gradient(
+    165deg,
+    oklch(1 0 0 / 13%),
+    oklch(1 0 0 / 4.5%) 42%,
+    oklch(1 0 0 / 7%)
+  );
+  backdrop-filter: blur(28px) saturate(1.35);
+  border: 1px solid oklch(1 0 0 / 12%);
   box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 24%),
+    inset 0 1px 0 var(--surface-light),
     inset 0 -1px 0 oklch(0 0 0 / 35%),
-    0 22px 40px -24px oklch(0.08 0.03 264 / 90%);
+    0 8px 16px -12px var(--surface-shade),
+    0 24px 44px -24px var(--surface-shade),
+    0 0 30px -18px var(--surface-glow);
 }
 
 /* A recess milled into the glass, for things you type in or read from. */
@@ -208,13 +218,15 @@
   box-shadow:
     inset 0 1px 0 oklch(1 0 0 / 45%),
     0 3px 0 color-mix(in oklab, var(--face) 58%, black),
-    0 9px 14px -7px oklch(0 0 0 / 60%);
+    0 10px 16px -7px oklch(0 0 0 / 65%),
+    0 0 16px -10px color-mix(in oklab, var(--face) 45%, transparent);
   transition:
     transform 110ms ease-out,
     box-shadow 110ms ease-out,
     filter 160ms ease-out;
   &:hover {
-    filter: brightness(1.07);
+    filter: brightness(1.08);
+    transform: translateY(-1px);
   }
   &:active,
   &[data-down="true"] {
@@ -242,8 +254,8 @@
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    color-mix(in oklab, var(--mint) 30%, transparent),
-    color-mix(in oklab, var(--royal) 26%, transparent) 45%,
+    color-mix(in oklab, var(--mint) 34%, transparent),
+    color-mix(in oklab, var(--royal) 30%, transparent) 45%,
     transparent
   );
   transform: translate3d(var(--lx, 58vw), var(--ly, 18vh), 0);

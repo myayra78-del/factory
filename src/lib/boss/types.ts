@@ -52,8 +52,8 @@ export type Effect =
   | { type: "task"; task: Task }
   | { type: "meeting"; meeting: Meeting }
   | { type: "fileJob"; job: FileJob }
-  | { type: "release"; productId: string }
-  | { type: "deploy"; productId: string; env: EnvId }
+  | { type: "release"; productId: string; version?: string }
+  | { type: "deploy"; productId: string; env: EnvId; version?: string }
   | { type: "rollback"; productId: string }
   | { type: "forget"; memoryId: string }
   | { type: "grant"; agentId: string; resource: string };

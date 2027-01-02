@@ -63,6 +63,7 @@ export function Boot() {
 /** What both workspaces share: saved data, error catching, sound, light and approved file jobs. */
 export function Frame({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [problem, setProblem] = useState("");
   const motion = useBoss((s) => s.prefs.motion);
   const jobs = useBoss((s) => s.browser.jobs);
 
@@ -72,19 +73,25 @@ export function Frame({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const boss = useBoss.getState;
-    void Promise.resolve(useBoss.persist.rehydrate()).then(() => {
-      if (!sessionStorage.getItem("boss-opened")) {
-        sessionStorage.setItem("boss-opened", "1");
-        boss().change("system", "Opened the AI Factory", () => undefined);
-      }
-      // The first visit starts with example records, so every page has something to show.
-      if (!localStorage.getItem("factory-welcomed")) {
-        localStorage.setItem("factory-welcomed", "1");
-        boss().setExamples(true);
-      }
-      boss().sweep();
-      setReady(true);
-    });
+    void Promise.resolve(useBoss.persist.rehydrate())
+      .then(() => {
+        if (!sessionStorage.getItem("boss-opened")) {
+          sessionStorage.setItem("boss-opened", "1");
+          boss().change("system", "Opened the AI Factory", () => undefined);
+        }
+        // The first visit starts with example records, so every page has something to show.
+        if (!localStorage.getItem("factory-welcomed")) {
+          localStorage.setItem("factory-welcomed", "1");
+          boss().setExamples(true);
+        }
+        boss().sweep();
+        setReady(true);
+      })
+      .catch(() =>
+        setProblem(
+          "Your saved workspace could not be opened. Allow browser storage, then try again. Your records have not been cleared.",
+        ),
+      );
     const minute = window.setInterval(() => boss().sweep(), 60_000);
     const caught = (text: string) =>
       boss().quiet((s) => {
@@ -114,6 +121,17 @@ export function Frame({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  if (problem)
+    return (
+      <div className="grid h-dvh place-items-center bg-background p-6">
+        <div className="glass max-w-lg rounded-2xl p-6">
+          <p role="alert">{problem}</p>
+          <Button className="mt-4" onClick={() => window.location.reload()}>
+            Try again
+          </Button>
+        </div>
+      </div>
+    );
   if (!ready) return <Boot />;
   return (
     <TooltipProvider delayDuration={250}>

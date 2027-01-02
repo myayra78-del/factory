@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { areaOf, byPriority, deciderOf, EXPIRY_DAYS, releaseBlocker } from "@/lib/boss/factory";
+import { areaOf, byPriority, deciderOf, effectBlocker, EXPIRY_DAYS } from "@/lib/boss/factory";
 import { ago, dayTime, money } from "@/lib/boss/fmt";
 import { useBoss } from "@/lib/boss/store";
 import type { Approval, Area, Priority, State } from "@/lib/boss/types";
@@ -133,11 +133,13 @@ function NewRequest({ area }: { area?: Area }) {
 function advice(a: Approval, s: State) {
   const e = a.effect;
   if (e?.type === "release") {
-    const p = s.products.find((x) => x.id === e.productId);
-    const no = p ? releaseBlocker(p) : "The product no longer exists.";
+    const no = effectBlocker(s, e);
     return no ? `Reject. ${no}` : "Approve. The build and all four quality gates passed.";
   }
-  if (e?.type === "deploy") return "Approve if the release notes match what you expect to go live.";
+  if (e?.type === "deploy") {
+    const no = effectBlocker(s, e);
+    return no ? `Reject. ${no}` : "Approve if the release notes match what you expect to go live.";
+  }
   if (e?.type === "rollback")
     return "Approve. Going back to the last stable version is the safe choice.";
   if (areaOf(a) === "financial")
@@ -218,11 +220,12 @@ function Counts({ list }: { list: Approval[] }) {
   const cells: [string, number][] = [
     ["Pending", n("pending")],
     ["Approved", n("approved")],
-    ["Rejected", n("rejected") + n("changes")],
+    ["Rejected", n("rejected")],
+    ["Changes asked", n("changes")],
     ["Expired", n("expired")],
   ];
   return (
-    <dl className="glass grid grid-cols-2 gap-y-4 rounded-2xl p-5 @2xl:grid-cols-4">
+    <dl className="glass grid grid-cols-2 gap-y-4 rounded-2xl p-5 @2xl:grid-cols-5">
       {cells.map(([k, v]) => (
         <div key={k}>
           <dt className="text-sm text-muted-foreground">{k}</dt>
@@ -241,8 +244,8 @@ function Inbox() {
       <Counts list={approvals} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-[60ch] text-sm text-muted-foreground">
-          Every request from every agent, high priority first, then newest. A request left unanswered for {EXPIRY_DAYS}{" "}
-          days expires and nothing it asked for happens.
+          Every request from every agent, high priority first, then newest. A request left
+          unanswered for {EXPIRY_DAYS} days expires and nothing it asked for happens.
         </p>
         <NewRequest />
       </div>

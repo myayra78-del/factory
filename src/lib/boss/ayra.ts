@@ -109,20 +109,6 @@ export function parse(
     const word = m[1] ?? m[2] ?? m[3];
     if (who) return { type: "agentPower", agentId: who.id, on: word === "on" || word === "start" };
   }
-  if (
-    (m = text.match(
-      /\b(?:schedule|book|set up|plan)\b(?:\s+an?|\s+the)?\s*(?:meeting|call)?\s*(.*)/i,
-    ))
-  ) {
-    const w = parseWhen(m[1] ?? "", now);
-    const at = set(w.date ?? addDays(now, 1), {
-      hours: w.hours ?? 10,
-      minutes: w.minutes,
-      seconds: 0,
-      milliseconds: 0,
-    });
-    return { type: "meeting", title: clean(w.rest) || "Meeting", at: at.toISOString() };
-  }
   const asked = text.match(/^(?:ask|tell)\s+(\w+)\s+(?:to\s+)?(.+)/i);
   const added = text.match(/^(?:add|create|new|make)\s+(?:an?\s+)?task\s*(.*)/i);
   if (asked && named(asked[1] ?? "")) {
@@ -142,17 +128,31 @@ export function parse(
       ? { type: "task", title, agentId: who?.id ?? "", due: w.date ? dayKey(w.date) : "" }
       : { type: "open", view: "factory/tasks" };
   }
+  if (
+    (m = text.match(
+      /^(?:schedule|book|set up|plan)\b(?:\s+an?|\s+the)?\s*(?:meeting|call)?\s*(.*)/i,
+    ))
+  ) {
+    const w = parseWhen(m[1] ?? "", now);
+    const at = set(w.date ?? addDays(now, 1), {
+      hours: w.hours ?? 10,
+      minutes: w.minutes,
+      seconds: 0,
+      milliseconds: 0,
+    });
+    return { type: "meeting", title: clean(w.rest) || "Meeting", at: at.toISOString() };
+  }
   if (/\b(waiting|pending|need my|needs my)\b/.test(low)) return { type: "waiting" };
   if (/\b(brief|status|summary|how are (things|we)|what'?s happening)\b/.test(low))
     return { type: "brief" };
   if (/^(open|show|go to|take me to|see)\b/.test(low) || low.split(" ").length <= 2) {
-    if (/\b(home|overview|dashboard)\b/.test(low)) return { type: "open", view: "home" };
     if (/\b(preferences|settings|profile)\b/.test(low))
       return { type: "open", view: "preferences" };
     for (const mod of MODULES)
       for (const sub of mod.subs)
         if (low.includes(sub.name.toLowerCase()) && sub.name.length > 5)
           return { type: "open", view: `${mod.id}/${sub.id}` };
+    if (/\b(home|overview|dashboard)\b/.test(low)) return { type: "open", view: "home" };
     const named = MODULES.find((x) => low.includes(x.short.toLowerCase()));
     if (named) return { type: "open", view: named.id };
     const short = SHORTCUTS.find(([words]) => words.some((w) => low.includes(w)));
