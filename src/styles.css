@@ -274,13 +274,14 @@
   height: var(--h);
   aspect-ratio: 9 / 16;
   left: 50%;
-  top: calc(-1 * min(var(--h) * 0.09, var(--h) - 100cqh));
+  top: calc((100cqh - var(--h)) * 0.18);
   translate: calc(-50% + var(--px, 0px)) var(--py, 0px);
-  transition: translate 500ms ease-out;
+  transform: rotate(0deg);
+  transition: translate 500ms ease-out, transform 240ms ease-out;
 }
 /* A low frame, beside KEY and BRAIN, is centred on her face. */
 .ayra-short .ayra-figure {
-  top: calc(var(--h) * -0.25);
+  top: calc((100cqh - var(--h)) * 0.18);
 }
 .ayra-frame::after {
   content: "";
@@ -313,7 +314,7 @@
 }
 .agent-bar .ayra-figure {
   --h: calc(100cqh / 0.56);
-  top: calc(var(--h) * -0.085);
+  top: calc((100cqh - var(--h)) * 0.18);
   translate: -50% 0;
   mask-image: linear-gradient(to right, transparent, black 9%, black 91%, transparent);
 }
@@ -330,11 +331,14 @@
   transform-origin: 50% 100%;
   animation: breath 5.6s ease-in-out infinite;
 }
-.ayra-think .ayra-breath {
-  animation: think 4.2s ease-in-out infinite;
+.ayra-think {
+  transform: rotate(-0.65deg);
 }
-.ayra-talk .ayra-breath {
-  animation: talk 3.1s ease-in-out infinite;
+.ayra-talk[data-mouth="ah"] {
+  transform: rotate(0.25deg) translateY(0.08%);
+}
+.ayra-talk[data-mouth="oh"] {
+  transform: rotate(-0.2deg);
 }
 @keyframes breath {
   50% {
@@ -392,7 +396,15 @@ body:has([data-separator="active"]) iframe {
   animation: none !important;
   transition-duration: 1ms !important;
 }
+.still .ayra-figure {
+  transform: none;
+  translate: -50% 0;
+}
 @media (prefers-reduced-motion: reduce) {
+  .ayra-figure {
+    transform: none;
+    translate: -50% 0;
+  }
   *,
   *::before,
   *::after {

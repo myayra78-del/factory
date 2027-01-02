@@ -38,7 +38,13 @@ export function AyraFigure({ className }: { className?: string }) {
     // She leans a few pixels towards the pointer.
     const lean = (e: PointerEvent) => {
       const el = figure.current;
-      if (!el || e.pointerType === "touch") return;
+      if (
+        !el ||
+        e.pointerType === "touch" ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        el.closest(".still")
+      )
+        return;
       el.style.setProperty("--px", `${((e.clientX / window.innerWidth - 0.5) * 9).toFixed(1)}px`);
       el.style.setProperty("--py", `${((e.clientY / window.innerHeight - 0.5) * 5).toFixed(1)}px`);
     };
@@ -50,6 +56,8 @@ export function AyraFigure({ className }: { className?: string }) {
     <div className={cn("ayra-frame", className)}>
       <div
         ref={figure}
+        data-mode={mode}
+        data-mouth={mouth}
         className={cn(
           "ayra-figure",
           mode === "thinking" && "ayra-think",
@@ -61,6 +69,7 @@ export function AyraFigure({ className }: { className?: string }) {
             src={portrait.url}
             alt="AYRA, the AI CEO"
             fetchPriority="high"
+            style={{ objectFit: "cover", objectPosition: "50% 18%" }}
             className="inset-0 size-full"
             draggable={false}
           />

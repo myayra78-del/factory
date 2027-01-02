@@ -1,5 +1,11 @@
 # Roadmap
 
+## AYRA local timing (#6)
+- [x] Local #6 timing: seven regression tests plus desktop/phone Chromium checks passed for queued/start/stop/error/mute cues, late-event protection, cover / 50% 18% crop and reduced motion. Image cues remain approximate; actual audible lip sync is not certified.
+- [ ] Tavus test paused until a valid key is entered in the secure connection card. Do not retry or modify secrets.
+- [ ] #8: Verify Factory → Control Approval Gate → sv-deploy-engine and GitHub direct deploy, keeping sv-deploy-worker inactive. Blocked on source project/URL: no sv-deploy-engine/worker or direct deploy integration found here; local manufacturing approvals are not a real deployment check.
+- [ ] #9: End-to-end Franchise & Reseller demo (AYRA chat, offline download, order update) and lean backup prune review. Blocked on source project/URL: these demo paths and prune system are absent here; manufacturing backup entries are only local records.
+
 - [x] Screens first (asked 23 Dec 2026): the 5 Factory modules and all 45 pages, same look as the old Boss Panel, new module icons
 - [ ] Later, when the Boss asks: real agent work (AI brain), sign-in and a shared database (needs Lovable Cloud), real builds, servers and deployments
 - [x] Agent roles: one specialist for each of the 12 final software pipeline stages; existing IDs and customized agents preserved. Names chosen provisionally, not supplied by the user.
