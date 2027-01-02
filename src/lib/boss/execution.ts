@@ -13,6 +13,26 @@ export const decisionInput = z.object({
   note: z.string().trim().max(1000),
 });
 export const idInput = z.object({ id: z.string().uuid() });
+export const summaryDecisionInput = z
+  .object({
+    id: z.string().uuid(),
+    decision: z.enum(["confirmed", "rejected"]),
+    expectedSummary: z.string().trim().min(1).max(12000),
+    humanConfirmed: z.boolean(),
+  })
+  .refine((data) => data.decision !== "confirmed" || data.humanConfirmed, {
+    message: "Check the summary against the full result before confirming it.",
+  });
+export function canSummarize(status: string, output: string, summaryStatus: string) {
+  return (
+    (status === "completed" || status === "reviewed") &&
+    !!output.trim() &&
+    (summaryStatus === "none" || summaryStatus === "failed")
+  );
+}
+export function canConfirmSummary(status: string, summary: string) {
+  return status === "draft" && !!summary.trim();
+}
 export function canDecide(status: string, decision: string) {
   return decision === "reviewed" ? status === "completed" : status === "pending";
 }

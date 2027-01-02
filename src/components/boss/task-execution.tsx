@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { useState } from "react";
@@ -22,6 +22,7 @@ import {
 import { canExecute } from "@/lib/boss/execution";
 import { useBoss } from "@/lib/boss/store";
 import { Glass, Pill } from "./kit";
+import { TaskSummary } from "./task-summary";
 
 export function TaskExecution({ compact = false }: { compact?: boolean }) {
   const tasks = useBoss((s) => s.tasks);
@@ -52,7 +53,9 @@ export function TaskExecution({ compact = false }: { compact?: boolean }) {
     queryFn: () => list(),
     enabled: !!session.data,
     refetchInterval: (query) =>
-      query.state.data?.some((r) => r.status === "running") ? 5000 : false,
+      query.state.data?.some((r) => r.status === "running" || r.summary_status === "generating")
+        ? 5000
+        : false,
   });
   const refresh = () => client.invalidateQueries({ queryKey: ["agent-task-runs"] });
   const requestMutation = useMutation({ mutationFn: request, onSuccess: refresh });
@@ -62,8 +65,15 @@ export function TaskExecution({ compact = false }: { compact?: boolean }) {
   const agent = agents.find((a) => a.id === (selected?.owner || talkTo));
   const paused = !power.system || power.emergency || !power.modules.factory || (agent && !agent.on);
   const dependency = tasks.find((t) => t.id === selected?.after);
-  const busy = requestMutation.isPending || decisionMutation.isPending || executeMutation.isPending;
-  const active = runs.data?.some((r) => r.status === "running");
+  const summaryBusy = useIsMutating({ mutationKey: ["task-summary"] }) > 0;
+  const busy =
+    requestMutation.isPending ||
+    decisionMutation.isPending ||
+    executeMutation.isPending ||
+    summaryBusy;
+  const active = runs.data?.some(
+    (r) => r.status === "running" || r.summary_status === "generating",
+  );
   const error =
     requestMutation.error || decisionMutation.error || executeMutation.error || runs.error;
 
@@ -309,6 +319,7 @@ export function TaskExecution({ compact = false }: { compact?: boolean }) {
                       <p className="mt-2 text-sm whitespace-pre-wrap break-words">{run.output}</p>
                     </div>
                   )}
+                  <TaskSummary run={run} />
                   {run.status === "completed" && (
                     <Button
                       className="mt-3"

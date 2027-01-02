@@ -21,3 +21,9 @@
 - [x] Connect AYRA and task board to request, approve/reject, run and review AI-written results.
 - [x] Verify approval controls in a desktop/phone browser as a temporary test user; confirm a real Gateway request failed without retry and its failure was saved.
 - [ ] Verify a successful real AI result and end-to-end result review: blocked by AI Gateway PaymentRequiredError (insufficient credits). No automatic retry.
+
+## Task result summaries
+- [x] Add private AI summary drafts for completed/reviewed task results and owner-only confirmation.
+- [x] Add generation, draft review, confirm/reject and failure controls to the existing Tasks panel.
+- [x] Verify summary rules (48 tests), desktop/phone human confirmation and rejection using clearly labeled fixtures; verify saved decisions and unchanged task status, then remove the fixtures.
+- [ ] Verify a successful real AI summary: the live Gateway attempt returned PaymentRequiredError (insufficient credits); no summary was confirmed or automatically retried.

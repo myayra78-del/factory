@@ -29,6 +29,12 @@ export type Database = {
           output: string
           started_at: string | null
           status: string
+          summary: string
+          summary_decided_at: string | null
+          summary_decided_by: string | null
+          summary_error: string
+          summary_generated_at: string | null
+          summary_status: string
           task_id: string
           title: string
           user_id: string
@@ -48,6 +54,12 @@ export type Database = {
           output?: string
           started_at?: string | null
           status?: string
+          summary?: string
+          summary_decided_at?: string | null
+          summary_decided_by?: string | null
+          summary_error?: string
+          summary_generated_at?: string | null
+          summary_status?: string
           task_id: string
           title: string
           user_id: string
@@ -66,6 +78,12 @@ export type Database = {
           output?: string
           started_at?: string | null
           status?: string
+          summary?: string
+          summary_decided_at?: string | null
+          summary_decided_by?: string | null
+          summary_error?: string
+          summary_generated_at?: string | null
+          summary_status?: string
           task_id?: string
           title?: string
           user_id?: string
