@@ -59,8 +59,8 @@ export function AyraFigure({ className }: { className?: string }) {
         el.closest(".still")
       )
         return;
-      el.style.setProperty("--px", `${((e.clientX / window.innerWidth - 0.5) * 9).toFixed(1)}px`);
-      el.style.setProperty("--py", `${((e.clientY / window.innerHeight - 0.5) * 5).toFixed(1)}px`);
+      el.style.setProperty("--px", `${((e.clientX / window.innerWidth - 0.5) * 4).toFixed(1)}px`);
+      el.style.setProperty("--py", `${((e.clientY / window.innerHeight - 0.5) * 2).toFixed(1)}px`);
     };
     const reset = () => {
       figure.current?.style.setProperty("--px", "0px");
@@ -82,7 +82,7 @@ export function AyraFigure({ className }: { className?: string }) {
       <div
         ref={figure}
         data-mode={mode}
-        data-mouth={mouth}
+        data-mouth={mode === "speaking" ? mouth : "closed"}
         data-blink={blink}
         data-motion={motion}
         className={cn(
@@ -97,7 +97,7 @@ export function AyraFigure({ className }: { className?: string }) {
             src={portrait.url}
             alt="AYRA, the AI CEO"
             fetchPriority="high"
-            style={{ objectFit: "cover", objectPosition: "50% 6%" }}
+            style={{ objectFit: "cover", objectPosition: "50% 4%" }}
             className="inset-0 size-full"
             draggable={false}
           />

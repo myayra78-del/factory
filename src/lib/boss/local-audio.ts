@@ -12,6 +12,42 @@ export function stopLocalAudio() {
   useAyra.setState({ mode: "idle", mouth: "closed" });
 }
 
+/** Local microphone presence only: no recognition service or audio upload. */
+export async function startLocalMicrophone() {
+  stopLocalAudio();
+  hush();
+  const mine = generation;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const tracks = stream.getTracks();
+    if (mine !== generation) {
+      tracks.forEach((track) => track.stop());
+      return;
+    }
+    let ended = false;
+    const finish = () => {
+      if (ended) return;
+      ended = true;
+      tracks.forEach((track) => {
+        track.onended = null;
+        track.stop();
+      });
+      if (mine === generation) useAyra.setState({ mode: "idle", mouth: "closed" });
+    };
+    stop = finish;
+    tracks.forEach((track) => {
+      track.onended = finish;
+    });
+    useAyra.setState({ mode: "listening", mouth: "closed" });
+  } catch {
+    if (mine !== generation) return;
+    useAyra.setState({ mode: "idle", mouth: "closed" });
+    throw new Error(
+      "Microphone unavailable. Allow microphone access, or type instead. Audio stays on this device; it is not transcribed.",
+    );
+  }
+}
+
 /** Analyze a user-selected audio file locally; amplitude cues are not phonemes. */
 export async function playLocalAudio(file: File) {
   stopLocalAudio();

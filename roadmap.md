@@ -2,7 +2,7 @@
 
 ## Active scope: AYRA avatar UI only
 
-Focus on AYRA’s face, movement, local audio cues and exclusive Workspace UI. Preserve her identity and portrait crop (`object-fit: cover`, `object-position: 50% 6%`). Use local checks only; no server/DB/Rust/SKL/AMA/paid API work.
+Focus on AYRA’s face, movement, local audio cues and exclusive Workspace UI. Preserve her identity and portrait crop (`object-fit: cover`, `object-position: 50% 4%`). Use local checks only; no server/DB/Rust/SKL/AMA/paid API work.
 
 - [x] Clean avatar header, 6% crop, sidebar word wrapping, single-row chat controls and themed links; desktop/current viewport and phone screenshots reviewed.
 - [x] Add exclusive Workspace with collapsible explorer, editor/preview and docked AYRA plus local-only browser fallback/history. Explorer, project creation, file editor, preview, browser history/reload and phone editor/AYRA toggle exercised in Chromium.
@@ -12,6 +12,12 @@ Focus on AYRA’s face, movement, local audio cues and exclusive Workspace UI. P
 - [x] Refined local blink scheduling, motion preference/visibility handling, word-boundary pauses and smoother listening/thinking/speaking body transitions. 64 tests passed, including 10 speech timing and 3 blink lifecycle tests; focused desktop/phone Chromium checks passed for start/pause/resume/stop/error/mute, transitions, reduced motion and unchanged cover / 50% 18% crop. Browser speech was mocked locally; audible lip-sync is not certified.
 - [ ] Realistic live facial animation and accurate audible lip-sync validation: waiting on an approved live-face integration and an actual audio/video test. Do not present image overlays as genuine live facial animation.
 - [ ] Tavus remains paused until a valid key is entered in the secure connection card. Do not retry or modify secrets; do not upload AYRA’s image or private conversations without separate permission.
+
+## Current avatar refinement
+
+- [x] Removed top title/dropdown/speaker controls; 4% cover framing and single-row KEY/Task/brain/mic checked at 1280×1800, 1022×577 and 390×844. Short frames scale the aligned portrait layer to preserve headphones and chin.
+- [x] Dedicated scrollable reply/status box and local-only Task view verified, including KEY/BRAIN return, message submission and scrolling.
+- [x] Softer breathing and pointer tilt, reduced motion, real Web Audio silence/onset/gaps/end/stop and local microphone cleanup verified. All 69 tests pass; focused lint clean. Microphone audio stays local and is not transcribed. Image/envelope cues are not phoneme-accurate visemes or genuine live facial expressions. No paid/server/Tavus calls observed.
 
 ## Retired scope
 

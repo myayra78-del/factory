@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AyraFigure } from "@/components/boss/ayra-figure";
 import { useBoss } from "@/lib/boss/store";
+import { useAyra } from "@/lib/boss/voice";
 
 describe("AYRA blink lifecycle", () => {
   beforeEach(() => {
@@ -32,6 +33,14 @@ describe("AYRA blink lifecycle", () => {
       vi.advanceTimersByTime(180);
     });
     expect(figure()).toHaveAttribute("data-blink", "false");
+  });
+  it("never displays mouth cues outside speaking, even with a stale cue", () => {
+    useAyra.setState({ mode: "idle", mouth: "ah" });
+    render(<AyraFigure />);
+    expect(figure()).toHaveAttribute("data-mouth", "closed");
+    act(() => useAyra.setState({ mode: "listening", mouth: "oh" }));
+    expect(figure()).toHaveAttribute("data-mouth", "closed");
+    act(() => useAyra.setState({ mode: "idle", mouth: "closed" }));
   });
   it("motion off clears a blink immediately and cancels future blinks", () => {
     render(<AyraFigure />);

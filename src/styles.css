@@ -267,14 +267,15 @@
 .ayra-frame {
   container-type: size;
   overflow: hidden;
+  background: var(--backdrop);
 }
 .ayra-figure {
-  --h: max(100cqh, calc(100cqw * 16 / 9));
+  --h: min(max(100cqh, calc(100cqw * 16 / 9)), calc(100cqh / 0.58));
   position: absolute;
   height: var(--h);
   aspect-ratio: 9 / 16;
   left: 50%;
-  top: calc((100cqh - var(--h)) * 0.06 - var(--h) * 0.08);
+  top: calc((100cqh - var(--h)) * 0.04 - var(--h) * 0.08);
   translate: calc(-50% + var(--px, 0px)) var(--py, 0px);
   transform: rotate(0deg);
   transform-origin: 50% 55%;
@@ -284,7 +285,7 @@
 }
 /* A low frame, beside KEY and BRAIN, is centred on her face. */
 .ayra-short .ayra-figure {
-  top: calc((100cqh - var(--h)) * 0.06 - var(--h) * 0.08);
+  top: calc((100cqh - var(--h)) * 0.04 - var(--h) * 0.1);
 }
 .ayra-frame::after {
   content: "";
@@ -317,7 +318,7 @@
 }
 .agent-bar .ayra-figure {
   --h: calc(100cqh / 0.56);
-  top: calc((100cqh - var(--h)) * 0.06 - var(--h) * 0.08);
+  top: calc((100cqh - var(--h)) * 0.04 - var(--h) * 0.1);
   translate: -50% 0;
   mask-image: linear-gradient(to right, transparent, black 9%, black 91%, transparent);
 }
@@ -335,7 +336,7 @@
   animation: breath 5.6s ease-in-out infinite;
 }
 .ayra-think {
-  transform: rotate(-0.45deg);
+  transform: rotate(-0.25deg);
 }
 .ayra-listen {
   transform: rotate(0.18deg) translateY(-0.06%);
@@ -345,7 +346,7 @@
 }
 @keyframes breath {
   50% {
-    transform: scale(1.009, 1.012);
+    transform: scale(1.004, 1.006);
   }
 }
 .ayra-figure[data-motion="false"] {
@@ -409,23 +410,13 @@ body:has([data-separator="active"]) iframe {
 /* AYRA compact controls keep whole labels, even in a narrow dock. */
 .ayra-controls-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  white-space: nowrap;
-  padding: 0 10px 10px;
-}
-.ayra-controls-row [role="tablist"] {
   flex-wrap: nowrap;
-  gap: 0;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  padding: 8px 10px;
 }
-.ayra-controls-row [role="tab"] {
-  padding-inline: 7px;
-  font-size: 11px;
-}
-.ayra-controls-row [role="status"] {
+.ayra-controls-row > button {
   flex-shrink: 0;
-  font-size: 11px;
-  gap: 4px;
 }
