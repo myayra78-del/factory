@@ -185,6 +185,17 @@ export function viewTitle(view: string) {
 
 /** The powers an agent can be given: what kind of work it may be asked to do. */
 export const SKILLS = [
+  "Requirements",
+  "Architecture",
+  "UI/UX Design",
+  "Source Intelligence",
+  "Integration & Database",
+  "Testing & Security",
+  "Debugging",
+  "Performance",
+  "Build & Packaging",
+  "Documentation",
+  "Software Handover",
   "SEO",
   "Leads",
   "HR",

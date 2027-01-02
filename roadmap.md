@@ -2,7 +2,7 @@
 
 - [x] Screens first (asked 23 Dec 2026): the 5 Factory modules and all 45 pages, same look as the old Boss Panel, new module icons
 - [ ] Later, when the Boss asks: real agent work (AI brain), sign-in and a shared database (needs Lovable Cloud), real builds, servers and deployments
-- [ ] Real names and roles of the factory agents (stand-ins in use: Orbit, Scout, Sage, Forge, Probe, Atlas, Nova, Ledger)
+- [x] Agent roles: one specialist for each of the 12 final software pipeline stages; existing IDs and customized agents preserved. Names chosen provisionally, not supplied by the user.
 - [x] Missing features from the brief (asked 25 Dec 2026): memory kinds and versions, task priority, bottlenecks and risks, resource use, server setup, backups
 - [x] AYRA panel decision (2 Jan 2027): keep and polish the current panel; replacement brief is not being pursued.
 - [x] Phone layout of the 5 module screens (asked 24 Dec 2026): checked at 390x844 on 28 Dec 2026, no changes needed

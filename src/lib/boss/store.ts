@@ -63,6 +63,161 @@ const role = (
   },
 });
 
+/** Stable IDs keep existing task owners, links and approvals intact. */
+export const factoryAgents = (): Agent[] => [
+  agent(
+    "orbit",
+    "Orbit",
+    "01 · Idea & Requirements",
+    ["Requirements", "Research"],
+    ["factory"],
+    "engineering",
+  ),
+  agent(
+    "sage",
+    "Sage",
+    "02 · Architecture & Planning",
+    ["Architecture", "Research"],
+    ["factory", "workspace"],
+    "engineering",
+  ),
+  agent(
+    "nova",
+    "Nova",
+    "03 · UI/UX Design",
+    ["UI/UX Design", "Development"],
+    ["workspace"],
+    "engineering",
+  ),
+  agent(
+    "scout",
+    "Scout",
+    "04 · Source Code Intelligence",
+    ["Source Intelligence", "Research"],
+    ["workspace"],
+    "engineering",
+  ),
+  agent(
+    "forge",
+    "Forge",
+    "05 · AI Coding & Development",
+    ["Development"],
+    ["workspace", "manufacturing"],
+    "engineering",
+  ),
+  agent(
+    "ledger",
+    "Ledger",
+    "06 · Integration & Database",
+    ["Integration & Database", "Development"],
+    ["workspace"],
+    "engineering",
+  ),
+  agent(
+    "probe",
+    "Probe",
+    "07 · Testing & Security",
+    ["Testing & Security", "Development"],
+    ["workspace"],
+    "engineering",
+  ),
+  agent(
+    "patch",
+    "Patch",
+    "08 · Debugging & Self-Healing",
+    ["Debugging", "Development"],
+    ["workspace"],
+    "engineering",
+  ),
+  agent(
+    "flux",
+    "Flux",
+    "09 · Performance Optimization",
+    ["Performance", "Development"],
+    ["workspace"],
+    "engineering",
+  ),
+  agent(
+    "atlas",
+    "Atlas",
+    "10 · Build & Packaging",
+    ["Build & Packaging", "Development"],
+    ["manufacturing"],
+    "release",
+  ),
+  agent(
+    "quill",
+    "Quill",
+    "11 · Documentation",
+    ["Documentation", "Communication"],
+    ["workspace", "manufacturing"],
+    "engineering",
+  ),
+  agent(
+    "relay",
+    "Relay",
+    "12 · Final Software Handover",
+    ["Software Handover", "Communication"],
+    ["manufacturing", "approvals"],
+    "release",
+  ),
+];
+
+const legacyAgentRoles: Record<string, string> = {
+  orbit: "Planning",
+  scout: "Scanner",
+  sage: "Research",
+  forge: "Developer",
+  probe: "Testing",
+  atlas: "Build & Deployment",
+  nova: "Sales",
+  ledger: "Finance",
+};
+
+/** One-time upgrade of the example roster, never a reset of the user's work. */
+export function upgradeFactoryAgents(s: State): State {
+  const roster = factoryAgents();
+  const agents = roster.map((specialist) => {
+    const saved = s.agents.find((a) => a.id === specialist.id);
+    if (!saved) return specialist;
+    if (saved.name !== specialist.name || saved.role !== legacyAgentRoles[saved.id]) return saved;
+    return {
+      ...saved,
+      role: specialist.role,
+      ...(specialist.dept ? { dept: specialist.dept } : {}),
+      skills: {
+        ...Object.fromEntries(
+          Object.entries(saved.skills).filter(
+            ([key, enabled]) =>
+              !enabled ||
+              !(
+                saved.id === "nova"
+                  ? ["Sales", "Leads", "CRM"]
+                  : saved.id === "ledger"
+                    ? ["Finance"]
+                    : []
+              ).includes(key),
+          ),
+        ),
+        ...Object.fromEntries(
+          Object.entries(specialist.skills).map(([key, value]) => [
+            key,
+            saved.skills[key] ?? value,
+          ]),
+        ),
+      },
+    };
+  });
+  agents.push(...s.agents.filter((a) => !roster.some((r) => r.id === a.id)));
+  const updated = { ...s, agents, events: [...s.events] };
+  log(
+    updated,
+    "agents",
+    "Updated the example roster to 12 software pipeline specialists; kept existing work and controls.",
+  );
+  return updated;
+}
+
 export const initialState = (): State => ({
   bossName: "Boss",
   talkTo: "ayra",
@@ -80,40 +235,7 @@ export const initialState = (): State => ({
     jobs: [],
   },
   currency: "INR",
-  agents: [
-    agent("orbit", "Orbit", "Planning", ["Operations", "Research"], ["factory"], "management"),
-    agent(
-      "scout",
-      "Scout",
-      "Scanner",
-      ["Research", "Development"],
-      ["workspace"],
-      "engineering",
-      "orbit",
-    ),
-    agent("sage", "Sage", "Research", ["Research", "SEO"], ["workspace"], "engineering", "orbit"),
-    agent(
-      "forge",
-      "Forge",
-      "Developer",
-      ["Development"],
-      ["workspace", "manufacturing"],
-      "engineering",
-      "orbit",
-    ),
-    agent("probe", "Probe", "Testing", ["Development"], ["workspace"], "engineering", "forge"),
-    agent(
-      "atlas",
-      "Atlas",
-      "Build & Deployment",
-      ["Operations", "Development"],
-      ["manufacturing"],
-      "release",
-      "orbit",
-    ),
-    agent("nova", "Nova", "Sales", ["Sales", "Leads", "CRM"], ["approvals"], "business"),
-    agent("ledger", "Ledger", "Finance", ["Finance"], ["approvals"], "business"),
-  ],
+  agents: factoryAgents(),
   links: [],
   people: [],
   roles: [
@@ -548,7 +670,12 @@ export const useBoss = create<State & Actions>()(
       },
       reset: () => set(initialState()),
     })),
-    { name: "software-vala-ai-factory", version: 1, skipHydration: true },
+    {
+      name: "software-vala-ai-factory",
+      version: 2,
+      skipHydration: true,
+      migrate: (saved) => upgradeFactoryAgents(saved as State),
+    },
   ),
 );
 

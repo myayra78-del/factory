@@ -58,13 +58,13 @@ function Registry() {
       label: "What this agent handles",
       required: true,
       value: a?.role ?? "",
-      placeholder: "Sales",
+      placeholder: "Software requirements",
     },
   ];
   return (
     <Glass
       title="Your agents"
-      note="They are ready to receive work. They start doing it once an AI brain is connected."
+      note="12 pipeline specialists: idea to final handover. Real execution is limited to approved written results; roles do not grant tool access or autonomous software delivery."
       action={
         <FormDialog
           title="Add an agent"
