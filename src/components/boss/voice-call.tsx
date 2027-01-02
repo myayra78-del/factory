@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { LocalVoiceCall, type CallState } from "@/lib/boss/local-call";
 import { stopLocalAudio } from "@/lib/boss/local-audio";
 import { hush } from "@/lib/boss/voice";
+import { GeminiVoiceCall } from "./gemini-voice-call";
 
 export function VoiceCall({
   audioOnly,
@@ -21,6 +22,7 @@ export function VoiceCall({
     level: 0,
     continuous: true,
   });
+  const [live, setLive] = useState(false);
   const [text, setText] = useState("");
   const [muted, setMuted] = useState(false);
   const [file, setFile] = useState<File>();
@@ -49,6 +51,14 @@ export function VoiceCall({
       window.removeEventListener("blur", blur);
     };
   }, []);
+  if (live)
+    return (
+      <GeminiVoiceCall
+        audioOnly={audioOnly}
+        onAudioOnly={onAudioOnly}
+        onBack={() => setLive(false)}
+      />
+    );
   return (
     <section
       aria-label="Face-to-face voice call"
@@ -80,6 +90,16 @@ export function VoiceCall({
         </p>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
+        <Button
+          size="sm"
+          className="mt-2"
+          onClick={() => {
+            controller.current?.stop();
+            setLive(true);
+          }}
+        >
+          Gemini live · key connected
+        </Button>
         <p className="mt-2 text-muted-foreground">
           No remote voice or AI. Streaming below is scripted rehearsal text; Test Voice plays local
           calibration tones or your recording.

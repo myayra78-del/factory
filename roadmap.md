@@ -68,3 +68,8 @@ Cue peak 1, tilt peak 0.16°, 0–1 blinks per line. Measured sound-edge settlin
 - [x] Added compact call controls and phases, continuous/PTT local capture, strict on-device recognition guard and typed fallback. Native local speech models are unavailable in sandbox; recognition events are fixture-tested.
 - [x] Verified Low-GPU Audio-Only, real Web Audio calibration playback, synthetic-microphone VAD barge-in, interrupt, mute, keyboard PTT, natural end and return at 1280×1800, 1022×577 and 390×844. Reply/status stays visible and cover/4% framing retained. Native microphone-unavailable fallback, invalid recording and hidden-page cleanup also passed on the current Tasks route. All 100 tests passed, focused lint clean, latest build OK. No provider/server-function requests.
 - Real Gemini streaming is deliberately inactive: user selected Local rehearsal only. BYOK slot is disabled and collects no keys; streaming text is a labeled scripted rehearsal, not an AI reply. Test Voice uses calibration or optional local recording, not synthesized speech. Physical microphone/voice accuracy and mobile screen-lock behavior remain unverified; warning is visible. No server, DB, Rust, paid API or secret changes.
+
+## Gemini live test
+- [x] Secure Gemini key connection created and linked; app credential model-list check HTTP 200.
+- [ ] Add authenticated, constrained short-lived token issuance and real audio/transcript streaming with clean interruption.
+- [ ] Verify token protection, UI, playback cleanup and one real live test. No automatic retry or local-rehearsal substitution for failed live calls.
