@@ -97,7 +97,7 @@ export function AyraFigure({ className }: { className?: string }) {
             src={portrait.url}
             alt="AYRA, the AI CEO"
             fetchPriority="high"
-            style={{ objectFit: "cover", objectPosition: "50% 18%" }}
+            style={{ objectFit: "cover", objectPosition: "50% 6%" }}
             className="inset-0 size-full"
             draggable={false}
           />
@@ -106,8 +106,8 @@ export function AyraFigure({ className }: { className?: string }) {
             alt=""
             style={MOUTH}
             className={cn(
-              "transition-opacity duration-75",
-              mouth === "oh" ? "opacity-100" : "opacity-0",
+              "transition-opacity duration-0",
+              mode === "speaking" && mouth === "oh" ? "opacity-100" : "opacity-0",
             )}
           />
           <img
@@ -115,8 +115,8 @@ export function AyraFigure({ className }: { className?: string }) {
             alt=""
             style={MOUTH}
             className={cn(
-              "transition-opacity duration-75",
-              mouth === "ah" ? "opacity-100" : "opacity-0",
+              "transition-opacity duration-0",
+              mode === "speaking" && mouth === "ah" ? "opacity-100" : "opacity-0",
             )}
           />
           <img

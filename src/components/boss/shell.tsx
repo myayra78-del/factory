@@ -160,7 +160,7 @@ export function BossShell() {
 
 const SPACES = [
   { to: "/" as const, name: "AI Factory", Icon: LayoutGrid },
-  { to: "/browser" as const, name: "Agent Browser", Icon: Globe },
+  { to: "/browser" as const, name: "Workspace", Icon: Globe },
 ];
 
 /** Moves between the two workspaces. They share AYRA, KEY, BRAIN, people and approvals. */
@@ -171,7 +171,7 @@ export function Spaces({ here }: { here: "/" | "/browser" }) {
         <Link
           key={to}
           to={to}
-          search={{}}
+          search={to === "/browser" ? { w: "work" } : {}}
           aria-current={here === to ? "page" : undefined}
           aria-label={name}
           title={name}
@@ -362,7 +362,7 @@ function SidePanel({
   current: string;
 }) {
   return (
-    <div className="glass flex h-full flex-col rounded-2xl p-4">
+    <div className="glass flex h-full min-w-0 flex-col overflow-y-auto rounded-2xl p-4 [overflow-wrap:normal]">
       <div className="flex items-start justify-between">
         <span className="numeral text-6xl text-foreground/90">{m.n}</span>
         <Button size="icon-sm" variant="ghost" aria-label="Close side panel" onClick={close}>
@@ -380,7 +380,7 @@ function SidePanel({
                 onClick={() => go(v)}
                 aria-current={current === v ? "page" : undefined}
                 className={cn(
-                  "w-full cursor-pointer rounded-lg px-3 py-2.5 text-left font-medium transition-colors",
+                  "w-full cursor-pointer rounded-lg px-3 py-2.5 text-left font-medium whitespace-normal [word-break:normal] [overflow-wrap:normal] transition-colors",
                   current === v
                     ? "bg-mint text-ink"
                     : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground",
@@ -534,25 +534,6 @@ function Desktop({ search }: { search: () => void }) {
           <span className="truncate">Search or give an instruction</span>
           <kbd className="ml-auto hidden font-sans text-xs lg:block">Ctrl K</kbd>
         </button>
-        <Button
-          size="icon"
-          variant="secondary"
-          aria-label="Move the sidebar to the other side"
-          title="Move the sidebar to the other side"
-          onClick={() => quiet((s) => void (s.prefs.side = left ? "right" : "left"))}
-        >
-          <ArrowLeftRight />
-        </Button>
-        <Notifications />
-        <Button
-          size="icon"
-          variant="secondary"
-          aria-label="Your preferences"
-          title="Your preferences"
-          onClick={() => go("preferences")}
-        >
-          <Settings2 />
-        </Button>
         {!prefs.ayraOpen && (
           <button
             type="button"
@@ -768,7 +749,7 @@ function Phone({ search }: { search: () => void }) {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => go("home")}
+                  onClick={() => go("browser")}
                   className="key flex h-11 cursor-pointer items-center gap-2 rounded-xl px-4 font-semibold text-foreground [--face:var(--navy-lift)]"
                 >
                   <LayoutGrid className="size-4.5" /> Workspace

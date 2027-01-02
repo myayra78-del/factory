@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { Boot, Frame } from "@/components/boss/shell";
 
-const title = "Agent Browser | Software Vala";
+const title = "AYRA Workspace | Software Vala";
 const description =
   "Browse websites, write code and preview your projects in one workspace, with AYRA beside you.";
 

@@ -22,6 +22,7 @@ import { viewTitle } from "@/lib/boss/modules";
 import { useGo } from "@/lib/boss/nav";
 import { useBoss } from "@/lib/boss/store";
 import { hush, listen, stopListening, tellAyra, useAyra } from "@/lib/boss/voice";
+import { playLocalAudio, stopLocalAudio } from "@/lib/boss/local-audio";
 import { cn } from "@/lib/utils";
 
 import { AyraFigure } from "./ayra-figure";
@@ -91,15 +92,19 @@ function PartnerPicker({ immersive }: { immersive: boolean }) {
 export function AyraPanel({
   immersive = false,
   corner,
+  localOnly = false,
 }: {
   immersive?: boolean;
   corner?: ReactNode;
+  localOnly?: boolean;
 }) {
   const [side, setSide] = useState<Side>("talk");
   const mode = useAyra((s) => s.mode);
   const quiet = useBoss((s) => s.quiet);
   const voice = useBoss((s) => s.prefs.voice);
   const talking = side === "talk";
+  const [audioError, setAudioError] = useState("");
+  useEffect(() => () => stopLocalAudio(), []);
 
   const controls = (
     <div className="flex items-center gap-2">
@@ -110,7 +115,10 @@ export function AyraPanel({
         aria-label={voice ? "Turn AYRA's voice off" : "Turn AYRA's voice on"}
         aria-pressed={voice}
         onClick={() => {
-          if (voice) hush();
+          if (voice) {
+            stopLocalAudio();
+            hush();
+          }
           quiet((s) => void (s.prefs.voice = !voice));
         }}
       >
@@ -142,10 +150,10 @@ export function AyraPanel({
           immersive && talking
             ? "absolute inset-0"
             : "relative w-full shrink-0 transition-[height] duration-500",
-          !(immersive && talking) && (talking ? "h-[57%]" : "ayra-short h-52"),
+          !(immersive && talking) && (talking ? "h-[53%]" : "ayra-short h-40"),
         )}
       />
-      <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-4">
+      <div className="relative order-first flex shrink-0 items-center justify-between gap-3 px-4 py-2">
         {corner ?? (
           <div>
             <h2 className="text-2xl leading-none font-semibold">AYRA</h2>
@@ -160,10 +168,10 @@ export function AyraPanel({
           "relative z-10 flex min-h-0 flex-col",
           immersive && talking
             ? "mt-auto max-h-[52%] bg-linear-to-t from-navy-deep from-72% to-transparent pt-12"
-            : "-mt-13 flex-1",
+            : "flex-1",
         )}
       >
-        <div className="flex items-center justify-between gap-3 px-4 pb-3">
+        <div className="ayra-controls-row">
           <Choice<Side>
             small
             label="AYRA panel"
@@ -173,7 +181,7 @@ export function AyraPanel({
               { id: "talk", name: "Talk" },
               { id: "key", name: "KEY" },
               { id: "brain", name: "BRAIN" },
-              { id: "tasks", name: "Tasks" },
+              ...(!localOnly ? [{ id: "tasks" as const, name: "Tasks" }] : []),
             ]}
           />
           <span className="flex items-center gap-2 text-sm font-medium" role="status">
@@ -191,8 +199,45 @@ export function AyraPanel({
             {MODE_WORDS[mode]}
           </span>
         </div>
+        <div className="flex shrink-0 items-center gap-2 px-3 pb-2 text-xs text-muted-foreground">
+          <label className="cursor-pointer rounded-md border border-border bg-navy px-2 py-1 text-foreground">
+            Local audio
+            <input
+              type="file"
+              accept="audio/*"
+              aria-label="Play local audio with AYRA"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  setAudioError("");
+                  void playLocalAudio(file).catch((error: unknown) =>
+                    setAudioError(error instanceof Error ? error.message : "Audio could not play."),
+                  );
+                }
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              stopLocalAudio();
+              hush();
+            }}
+            className="cursor-pointer rounded-md px-2 py-1 hover:bg-foreground/10"
+          >
+            Stop audio
+          </button>
+          <span>On-device only</span>
+        </div>
+        {audioError && (
+          <p role="alert" className="px-3 text-xs text-destructive">
+            {audioError}
+          </p>
+        )}
         {talking ? (
-          <Talk immersive={immersive} />
+          <Talk immersive={immersive} localOnly={localOnly} />
         ) : side === "tasks" ? (
           <TaskExecution compact />
         ) : side === "key" ? (
@@ -208,7 +253,7 @@ export function AyraPanel({
 const PARTNER_STARTERS = ["Add task Prepare a weekly plan by Friday", "What do you remember?"];
 const STARTERS = ["Brief me", "What is waiting for me?", "Add task Call the bank tomorrow"];
 
-function Talk({ immersive }: { immersive: boolean }) {
+function Talk({ immersive, localOnly }: { immersive: boolean; localOnly: boolean }) {
   const all = useBoss((s) => s.chat);
   const partner = useBoss((s) => s.agents.find((a) => a.id === s.talkTo));
   const chat = all.filter((l) => (l.with ?? "ayra") === (partner?.id ?? "ayra"));
@@ -227,6 +272,7 @@ function Talk({ immersive }: { immersive: boolean }) {
 
   const send = (e: FormEvent) => {
     e.preventDefault();
+    stopLocalAudio();
     tellAyra(text, open);
     setText("");
   };
@@ -245,20 +291,24 @@ function Talk({ immersive }: { immersive: boolean }) {
             <p className="text-[0.9375rem] leading-relaxed">
               {partner
                 ? `What should I pass to ${partner.name}? Tasks and memories you give here go to ${partner.name} only.`
-                : "Tell me what you need. Add a task here, then open Tasks to approve and run a real AI-written result. Chat still follows set commands."}
+                : localOnly
+                  ? "Your workspace companion. Type a local command or play an audio file to see AYRA’s mouth cues."
+                  : "Tell me what you need. Chat follows local commands; use an audio file to try on-device mouth cues."}
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {(partner ? PARTNER_STARTERS : STARTERS).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => tellAyra(s, open)}
-                  className="cursor-pointer rounded-lg border border-mint/35 bg-ink/50 px-3 py-2 text-left text-sm font-medium transition-colors hover:border-mint hover:bg-mint/12"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
+            {!localOnly && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {(partner ? PARTNER_STARTERS : STARTERS).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => tellAyra(s, open)}
+                    className="cursor-pointer rounded-lg border border-mint/35 bg-ink/50 px-3 py-2 text-left text-sm font-medium transition-colors hover:border-mint hover:bg-mint/12"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <ol className="space-y-3 pb-3">
@@ -278,7 +328,7 @@ function Talk({ immersive }: { immersive: boolean }) {
                 <button
                   type="button"
                   onClick={() => go(line.view ?? "home")}
-                  className="mt-1 cursor-pointer self-start py-1 text-sm font-medium text-mint underline-offset-4 hover:underline"
+                  className="mt-2 cursor-pointer self-start rounded-lg border border-iris/30 bg-iris/15 px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-iris/25"
                 >
                   Open {viewTitle(line.view)}
                 </button>
@@ -317,7 +367,10 @@ function Talk({ immersive }: { immersive: boolean }) {
             variant="secondary"
             className="size-11 rounded-xl"
             aria-label="Stop speaking"
-            onClick={hush}
+            onClick={() => {
+              stopLocalAudio();
+              hush();
+            }}
           >
             <Square />
           </Button>

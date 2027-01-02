@@ -14,7 +14,7 @@ export function useGo() {
   const router = useRouter();
   return useCallback(
     (to: string) => {
-      if (to === "browser") {
+      if (to === "browser" || to === "workspace" || to === "workspace/agent") {
         void navigate({ to: "/browser", search: { w: "work" } });
         return;
       }

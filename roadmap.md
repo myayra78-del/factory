@@ -2,7 +2,11 @@
 
 ## Active scope: AYRA avatar UI only
 
-Focus exclusively on AYRA’s face, movement and lip-sync UI. Preserve her identity, existing design and portrait crop (`object-fit: cover`, `object-position: 50% 18%`). Use non-paid/local checks first. Do not remove unrelated existing app functionality as part of this scope reset.
+Focus on AYRA’s face, movement, local audio cues and exclusive Workspace UI. Preserve her identity and portrait crop (`object-fit: cover`, `object-position: 50% 6%`). Use local checks only; no server/DB/Rust/SKL/AMA/paid API work.
+
+- [x] Clean avatar header, 6% crop, sidebar word wrapping, single-row chat controls and themed links; desktop/current viewport and phone screenshots reviewed.
+- [x] Add exclusive Workspace with collapsible explorer, editor/preview and docked AYRA plus local-only browser fallback/history. Explorer, project creation, file editor, preview, browser history/reload and phone editor/AYRA toggle exercised in Chromium.
+- [x] Add locally analyzed audio mouth cues with immediate end/stop cleanup; synthetic local WAV exercised through real Web Audio. 66 regression tests passed. Amplitude-based image cues are not phoneme-accurate lip sync; browser speech synthesis remains event/text-timed. No server or paid calls made.
 
 - [x] Local speech/body timing checked in the earlier avatar request: queued/start/stop/error/mute behavior, late-event protection, desktop/phone crop and reduced motion. Seven timing regression tests and focused Chromium checks passed then; these are approximate image cues, not certified accurate audible lip sync.
 - [x] Refined local blink scheduling, motion preference/visibility handling, word-boundary pauses and smoother listening/thinking/speaking body transitions. 64 tests passed, including 10 speech timing and 3 blink lifecycle tests; focused desktop/phone Chromium checks passed for start/pause/resume/stop/error/mute, transitions, reduced motion and unchanged cover / 50% 18% crop. Browser speech was mocked locally; audible lip-sync is not certified.
