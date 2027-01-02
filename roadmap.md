@@ -1,5 +1,22 @@
 # Roadmap
 
+## Lovable readiness checklist
+
+Scope: non-destructive UI/repository/API wiring only. Preserve the existing UI and the old Node UI rollback path. Keep pending-review modules disabled and sv-deploy-worker inactive. Do not delete old containers or databases, run deployments, prune backups, or change Tavus secrets as part of readiness checks.
+
+- [x] Inspect current client/service contracts and Cloud schema. The current app has local Factory models/registries and private agent_task_runs requests; a read-only schema query found none of core_factory_projects, core_factory_jobs or core_factory_approvals. No Rust Factory API contract or adapter was found in this repository.
+- [ ] Complete/verify Rust-aligned Factory API/type contracts and DB-backed queries for core_factory_projects, core_factory_jobs and core_factory_approvals. Blocked on the real API/repository and database source; do not invent fields, create replacement tables or claim alignment from local simulated models. Acceptance: validate actual request/response contracts, query access, pagination, error handling and UI status mapping against the source, then exercise reads without mutating production data.
+- [ ] Keep old Node UI rollback-safe when introducing a verified adapter. Blocked on the old Node source and runtime configuration; preserve existing files and behavior meanwhile. Acceptance: document the reversible adapter/configuration switch and check both old and new read paths without deleting either runtime or its data.
+- [x] Locate existing module/skills/tools registries in src/lib/boss/modules.ts and existing AYRA agent/status views. These are local foundations, not proof of an integrated SKL/AMA service or CEO → CTO → Developer orchestration.
+- [ ] Wire SKL (skills/modules/tools registry) and AMA (AYRA Multi-Agent CEO → CTO → Developer plus Boss/Control status views) across softwarevala.net, ayraai.tech, marketplace.softwarevala.net and marketplace.softra.net. Blocked on source projects, real route/API contracts and approved integration details. Acceptance: map each domain's existing route to its registry/status data, retain review-disabled state, verify role-specific read access and cross-site navigation, and preserve the twelve software pipeline specialists and approval controls.
+- [x] Check this project's publication/domain setup. It is unpublished with no connected custom domains; the four requested domain routes are not configured here. Accessible-project searches did not find the requested source; this does not establish whether it exists elsewhere.
+- [ ] Verify pending-review modules remain disabled and sv-deploy-worker remains inactive in the real environment. Blocked on source/runtime visibility; no activation or setting change was attempted here. Acceptance: read existing module flags and worker state without toggling them; do not certify external inactivity from this repository alone.
+
+### Numbered status
+- #6: local timing checks passed in the preceding request, including seven timing regression tests, desktop/phone Chromium behavior and cover / 50% 18% crop; accurate audible lip sync and live facial animation remain unverified. No new timing change in this readiness-only request.
+- #8: blocked on the real Factory approval gate → sv-deploy-engine / GitHub direct-deploy source and environment. Current local approvals are not an end-to-end deployment verification. Worker untouched, external inactivity unverified.
+- #9: blocked on Franchise/Reseller demo and backup-system source. AYRA chat, offline download and order updates must be exercised in that demo; lean backup pruning is read-only review, not permission to delete backups. No orders or backups were changed.
+
 ## AYRA local timing (#6)
 - [x] Local #6 timing: seven regression tests plus desktop/phone Chromium checks passed for queued/start/stop/error/mute cues, late-event protection, cover / 50% 18% crop and reduced motion. Image cues remain approximate; actual audible lip sync is not certified.
 - [ ] Tavus test paused until a valid key is entered in the secure connection card. Do not retry or modify secrets.
