@@ -40,3 +40,4 @@ use the editor.
 - Views use container queries (`@3xl:`), not screen breakpoints, because panes are resizable.
 - The look comes from the earlier Boss Panel project; reuse `components/boss/kit.tsx` and the tokens in `src/styles.css` instead of new styles.
 - Dedicated Workspace uses the existing `/browser` route and local editor/file state; its browser uses visitor-controlled restricted iframes with an external fallback, not server proxy checks, to keep avatar Workspace work client-only.
+- Local face-to-face rehearsal uses `src/lib/boss/local-call.ts` for capture, generation-gated playback and cleanup; on-device recognition must explicitly set `processLocally` or fall back to typed text, because default browser recognition may leave the device. BYOK remains disconnected while local-only mode is selected.

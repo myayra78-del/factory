@@ -13,8 +13,9 @@ import { cn } from "@/lib/utils";
 import { AyraFigure } from "./ayra-figure";
 import { BrainPanel, KeyPanel } from "./key-brain";
 import { ScriptReadTest } from "./script-read-test";
+import { VoiceCall } from "./voice-call";
 
-type Side = "talk" | "key" | "brain" | "tasks" | "read";
+type Side = "talk" | "key" | "brain" | "tasks" | "read" | "call";
 const MODE_WORDS = {
   idle: "Ready for you",
   listening: "Listening",
@@ -33,6 +34,7 @@ export function AyraPanel({
   localOnly?: boolean;
 }) {
   const [side, setSide] = useState<Side>("talk");
+  const [audioOnly, setAudioOnly] = useState(false);
   const mode = useAyra((s) => s.mode);
   const talking = side === "talk";
   const tasks = useBoss((s) => s.tasks);
@@ -56,12 +58,14 @@ export function AyraPanel({
       aria-label="AYRA AI CEO"
       className="relative flex h-full min-h-0 flex-col overflow-hidden bg-navy-deep"
     >
-      <AyraFigure
-        className={cn(
-          "relative w-full shrink-0 max-h-[480px]",
-          side === "read" ? "h-[34%]" : "h-[46%]",
-        )}
-      />
+      {!(side === "call" && audioOnly) && (
+        <AyraFigure
+          className={cn(
+            "relative w-full shrink-0 max-h-[480px]",
+            side === "call" ? "h-[30%]" : side === "read" ? "h-[34%]" : "h-[46%]",
+          )}
+        />
+      )}
       {corner && <div className="absolute left-3 top-3 z-10">{corner}</div>}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         <div className="ayra-controls-row" aria-label="AYRA controls">
@@ -96,13 +100,13 @@ export function AyraPanel({
             aria-label={mode === "listening" ? "Stop listening" : "Speak to AYRA"}
             title="Local microphone only; not transcribed"
             aria-pressed={mode === "listening"}
-            disabled={side === "read"}
+            disabled={side === "read" || side === "call"}
             onClick={microphone}
           >
             <Mic />
           </Button>
         </div>
-        {side !== "read" && (
+        {side !== "read" && side !== "call" && (
           <div className="flex shrink-0 items-center gap-2 px-3 pb-2 text-xs text-muted-foreground">
             <label className="cursor-pointer rounded-md border border-border bg-navy px-2 py-1 text-foreground">
               Local audio
@@ -146,6 +150,17 @@ export function AyraPanel({
             >
               Read test
             </button>
+            <button
+              type="button"
+              className="cursor-pointer rounded-md px-2 py-1 text-mint hover:bg-foreground/10"
+              onClick={() => {
+                stopLocalAudio();
+                hush();
+                setSide("call");
+              }}
+            >
+              Voice call
+            </button>
           </div>
         )}
         {audioError && (
@@ -164,6 +179,8 @@ export function AyraPanel({
         )}
         {talking ? (
           <Talk immersive={immersive} localOnly={localOnly} />
+        ) : side === "call" ? (
+          <VoiceCall audioOnly={audioOnly} onAudioOnly={setAudioOnly} />
         ) : side === "read" ? (
           <ScriptReadTest />
         ) : side === "tasks" ? (
