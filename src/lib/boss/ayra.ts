@@ -250,7 +250,7 @@ export function answer(input: string, whoId = "ayra"): Answer {
         "AYRA",
       );
       return {
-        reply: `Added "${task.title}"${who ? ` for ${who.name}` : ""}${task.due ? `, due ${day(task.due).toLowerCase()}` : ""}. It's in the queue.`,
+        reply: `Added "${task.title}"${who ? ` for ${who.name}` : ""}${task.due ? `, due ${day(task.due).toLowerCase()}` : ""}. It's in the queue. Open AYRA's Tasks panel to request approval for a real AI-written result.`,
         view: "factory/tasks",
       };
     }

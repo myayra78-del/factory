@@ -27,8 +27,9 @@ import { cn } from "@/lib/utils";
 import { AyraFigure } from "./ayra-figure";
 import { BrainPanel, KeyPanel } from "./key-brain";
 import { Choice } from "./kit";
+import { TaskExecution } from "./task-execution";
 
-type Side = "talk" | "key" | "brain";
+type Side = "talk" | "key" | "brain" | "tasks";
 const MODE_WORDS = {
   idle: "Ready for you",
   listening: "Listening",
@@ -172,6 +173,7 @@ export function AyraPanel({
               { id: "talk", name: "Talk" },
               { id: "key", name: "KEY" },
               { id: "brain", name: "BRAIN" },
+              { id: "tasks", name: "Tasks" },
             ]}
           />
           <span className="flex items-center gap-2 text-sm font-medium" role="status">
@@ -189,7 +191,15 @@ export function AyraPanel({
             {MODE_WORDS[mode]}
           </span>
         </div>
-        {talking ? <Talk immersive={immersive} /> : side === "key" ? <KeyPanel /> : <BrainPanel />}
+        {talking ? (
+          <Talk immersive={immersive} />
+        ) : side === "tasks" ? (
+          <TaskExecution compact />
+        ) : side === "key" ? (
+          <KeyPanel />
+        ) : (
+          <BrainPanel />
+        )}
       </div>
     </aside>
   );
@@ -235,7 +245,7 @@ function Talk({ immersive }: { immersive: boolean }) {
             <p className="text-[0.9375rem] leading-relaxed">
               {partner
                 ? `What should I pass to ${partner.name}? Tasks and memories you give here go to ${partner.name} only.`
-                : "Tell me what you need. I follow set commands for now; open conversation starts when my AI brain is connected."}
+                : "Tell me what you need. Add a task here, then open Tasks to approve and run a real AI-written result. Chat still follows set commands."}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {(partner ? PARTNER_STARTERS : STARTERS).map((s) => (

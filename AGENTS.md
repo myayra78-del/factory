@@ -31,9 +31,9 @@ use the editor.
 
 ## AI Factory structure
 
-- All saved data goes through `src/lib/boss/store.ts` (zustand, browser storage), so it can move to a backend in one place.
+- Existing local Factory records go through `src/lib/boss/store.ts`; private real execution requests and results go through `src/lib/boss/execution.functions.ts` into Lovable Cloud, keeping server-enforced approvals separate from simulations.
 - Every change calls `change(...)` there, which also writes the audit line; use `quiet(...)` only for view settings, because the history must be complete.
-- Actions needing approval are stored as an `Effect` and run only inside `decide`, so nothing can bypass the Boss.
+- Local simulated actions needing approval use `Effect` and `decide`; real written-task execution uses immutable Cloud requests with owner-checked decisions and an atomic approved-to-running claim, so browser state cannot authorize inference.
 - The Factory modules and their pages are declared in `src/lib/boss/modules.ts`; the sidebar, search and AYRA all read from it. A page address is `<module>/<page>` with an optional `/<tab>`.
 - Factory rules (build, release and deploy blockers, who decides a request) live in `src/lib/boss/factory.ts` as pure functions, so screens and tests share them.
 - The open page lives in the URL (`v`, `split`); on phones no `v` means AYRA fills the screen.

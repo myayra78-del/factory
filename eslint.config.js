@@ -37,4 +37,8 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
+  {
+    files: ["src/integrations/**/*.ts"],
+    rules: { "prettier/prettier": "off" },
+  },
 );

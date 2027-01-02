@@ -15,3 +15,8 @@
 - [ ] AI Gateway weekly summary from the earlier request: package installed but no summary implementation; outside this frontend-only repair.
 - [ ] Full device-specific verification of microphone, native print dialog, drag/reorder and every repeated row action; Chromium checks do not certify those paths or Safari.
 - [ ] Preview lazy-loading stalls during repeated full-page reloads: observed pending development lazy-module requests; normal sidebar navigation and focused flow checks pass, but the platform-level cause is not resolved here.
+
+## Approved real agent execution
+- [ ] Add private Cloud execution requests, immutable task snapshots and server-enforced decisions.
+- [ ] Connect AYRA and task board to request, approve/reject, run and review AI-written results.
+- [ ] Verify approval protection, failure handling, actual inference and browser controls.

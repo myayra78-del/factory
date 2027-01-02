@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { TaskExecution } from "../task-execution";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -198,11 +199,12 @@ function Board() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-[60ch] text-sm text-muted-foreground">
-          Agents can't work on their own yet, so you move tasks along by hand.
+          Request an approved AI-written result below, or move tasks along by hand.
           {stuck > 0 && ` ${stuck} ${stuck === 1 ? "is" : "are"} in Failed & blocked.`}
         </p>
         <AddTask />
       </div>
+      <TaskExecution />
       {tasks.length === 0 ? (
         <Empty>No tasks yet. Add one, or tell AYRA "ask Orbit to plan the week by Friday".</Empty>
       ) : (
