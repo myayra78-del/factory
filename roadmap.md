@@ -19,6 +19,26 @@ Focus on AYRA’s face, movement, local audio cues and exclusive Workspace UI. P
 - [x] Dedicated scrollable reply/status box and local-only Task view verified, including KEY/BRAIN return, message submission and scrolling.
 - [x] Softer breathing and pointer tilt, reduced motion, real Web Audio silence/onset/gaps/end/stop and local microphone cleanup verified. All 69 tests pass; focused lint clean. Microphone audio stays local and is not transcribed. Image/envelope cues are not phoneme-accurate visemes or genuine live facial expressions. No paid/server/Tavus calls observed.
 
+## Extended local Q&A read test
+
+- [x] Added the exact five Q&A pairs, editable/restore controls, strict parsing and installed-local-voice selection. Verified in desktop/phone Chromium; remote voice fixture excluded.
+- [x] Per-answer diagnostics sample actual mouth overlay opacity, blink activations and rendered rotation; event-relative first-open onset/tail, cue peak and explicit silent-gap drift displayed. Question/answer remains visible below the avatar. One-second ellipsis pause verified. No waveform or physical jaw measurements claimed.
+- [x] Full five-answer event rehearsal passed at 1280×1800 and 390×844, plus custom script, stop, validation, restore and return to replies. 85 tests pass, focused lint clean. Cover/4% framing and visible headphones/chin reviewed.
+- [ ] Audible Q&A pronunciation, internal acoustic pauses and true audio onset/tail validation are blocked: sandbox Chromium reports no installed local voices. Native run correctly returns an error and no diagnostics; no remote fallback or external API/secret/server changes.
+
 ## Retired scope
 
 Previous server paths, Rust API contracts, core_factory tables, SKL/AMA routes, cross-domain readiness, deployment checks (#8), Franchise/Reseller demo and backup review (#9), and other Factory expansion tasks are no longer active. Retired does not mean completed or verified. Existing application code and data remain untouched.
+## Q&A event rehearsal results
+
+These are mocked speech events with actual DOM frame sampling, not audible speech or acoustic proof. First-open onset can include closed-lip consonants. Image-cue strength is normalized, not jaw displacement.
+
+| Answer | Onset desktop / phone | Tail desktop / phone | Cue peak | Blinks desktop / phone | Tilt peak | Silent drift |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 182 ms / 183 ms | 12 ms / 9 ms | 1 | 1 / 1 | 0.16° | 0 ms |
+| 2 | 10 ms / 10 ms | 12 ms / 14 ms | 1 | 1 / 0 | 0.16° | 0 ms |
+| 3 | 12 ms / 13 ms | 15 ms / 12 ms | 1 | 1 / 1 | 0.16° | 0 ms |
+| 4 | 14 ms / 12 ms | 11 ms / 12 ms | 1 | 1 / 1 | 0.16° | 0 ms |
+| 5 | 11 ms / 13 ms | 18 ms / 15 ms | 1 | 1 / 1 | 0.16° | 0 ms |
+
+Answer 5 ellipsis pause: 1000 ms in desktop and phone event rehearsals. Acoustic onset/tail: unmeasured for every line.

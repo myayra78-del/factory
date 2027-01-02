@@ -12,8 +12,9 @@ import { cn } from "@/lib/utils";
 
 import { AyraFigure } from "./ayra-figure";
 import { BrainPanel, KeyPanel } from "./key-brain";
+import { ScriptReadTest } from "./script-read-test";
 
-type Side = "talk" | "key" | "brain" | "tasks";
+type Side = "talk" | "key" | "brain" | "tasks" | "read";
 const MODE_WORDS = {
   idle: "Ready for you",
   listening: "Listening",
@@ -55,7 +56,12 @@ export function AyraPanel({
       aria-label="AYRA AI CEO"
       className="relative flex h-full min-h-0 flex-col overflow-hidden bg-navy-deep"
     >
-      <AyraFigure className="relative w-full shrink-0 h-[46%] max-h-[480px]" />
+      <AyraFigure
+        className={cn(
+          "relative w-full shrink-0 max-h-[480px]",
+          side === "read" ? "h-[34%]" : "h-[46%]",
+        )}
+      />
       {corner && <div className="absolute left-3 top-3 z-10">{corner}</div>}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         <div className="ayra-controls-row" aria-label="AYRA controls">
@@ -88,44 +94,60 @@ export function AyraPanel({
             size="icon-sm"
             variant={mode === "listening" ? "lime" : "secondary"}
             aria-label={mode === "listening" ? "Stop listening" : "Speak to AYRA"}
+            title="Local microphone only; not transcribed"
             aria-pressed={mode === "listening"}
+            disabled={side === "read"}
             onClick={microphone}
           >
             <Mic />
           </Button>
         </div>
-        <div className="flex shrink-0 items-center gap-2 px-3 pb-2 text-xs text-muted-foreground">
-          <label className="cursor-pointer rounded-md border border-border bg-navy px-2 py-1 text-foreground">
-            Local audio
-            <input
-              type="file"
-              accept="audio/*"
-              aria-label="Play local audio with AYRA"
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  setAudioError("");
-                  void playLocalAudio(file).catch((error: unknown) =>
-                    setAudioError(error instanceof Error ? error.message : "Audio could not play."),
-                  );
-                }
-                e.target.value = "";
+        {side !== "read" && (
+          <div className="flex shrink-0 items-center gap-2 px-3 pb-2 text-xs text-muted-foreground">
+            <label className="cursor-pointer rounded-md border border-border bg-navy px-2 py-1 text-foreground">
+              Local audio
+              <input
+                type="file"
+                accept="audio/*"
+                aria-label="Play local audio with AYRA"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setAudioError("");
+                    void playLocalAudio(file).catch((error: unknown) =>
+                      setAudioError(
+                        error instanceof Error ? error.message : "Audio could not play.",
+                      ),
+                    );
+                  }
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                stopLocalAudio();
+                hush();
               }}
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => {
-              stopLocalAudio();
-              hush();
-            }}
-            className="cursor-pointer rounded-md px-2 py-1 hover:bg-foreground/10"
-          >
-            Stop audio
-          </button>
-          <span>{mode === "listening" ? "Not transcribed" : "On-device only"}</span>
-        </div>
+              className="cursor-pointer rounded-md px-2 py-1 hover:bg-foreground/10"
+            >
+              Stop audio
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer rounded-md px-2 py-1 text-mint hover:bg-foreground/10"
+              onClick={() => {
+                stopLocalAudio();
+                hush();
+                setSide("read");
+              }}
+            >
+              Read test
+            </button>
+          </div>
+        )}
         {audioError && (
           <p role="alert" className="px-3 text-xs text-destructive">
             {audioError}
@@ -142,6 +164,8 @@ export function AyraPanel({
         )}
         {talking ? (
           <Talk immersive={immersive} localOnly={localOnly} />
+        ) : side === "read" ? (
+          <ScriptReadTest />
         ) : side === "tasks" ? (
           <section aria-label="Local tasks" className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
             <h3 className="mb-2 text-sm font-medium">Local tasks</h3>

@@ -103,6 +103,7 @@ export function AyraFigure({ className }: { className?: string }) {
           />
           <img
             src={mouthOh.url}
+            data-cue="oh"
             alt=""
             style={MOUTH}
             className={cn(
@@ -112,6 +113,7 @@ export function AyraFigure({ className }: { className?: string }) {
           />
           <img
             src={mouthAh.url}
+            data-cue="ah"
             alt=""
             style={MOUTH}
             className={cn(

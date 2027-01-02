@@ -53,8 +53,14 @@ export function hush() {
   useAyra.setState({ mode: "idle", mouth: "closed" });
 }
 
+export type SpeechCueEvent = "start" | "pause" | "resume" | "end" | "error";
+type SpeechCueOptions = {
+  voice: SpeechSynthesisVoice;
+  onEvent: (event: SpeechCueEvent) => void;
+};
+
 /** Approximate image-based mouth cues, timed to browser speech events; not phoneme lip sync. */
-export function speak(text: string) {
+export function speak(text: string, options?: SpeechCueOptions) {
   hush();
   if (!text.trim()) return;
   const mine = turn;
@@ -63,18 +69,20 @@ export function speak(text: string) {
   let running = false;
   let boundaries = false;
   const rate = 14;
-  const done = () => {
+  const done = (event: "end" | "error") => {
     if (mine !== turn) return;
     window.clearInterval(ticker);
     turn += 1;
     useAyra.setState({ mode: "idle", mouth: "closed" });
+    options?.onEvent(event);
   };
-  const start = () => {
+  const start = (event: "start" | "resume") => {
     if (mine !== turn) return;
     window.clearInterval(ticker);
     anchor.at = performance.now();
     running = true;
     useAyra.setState({ mode: "speaking", mouth: shape(text.charAt(anchor.pos)) });
+    options?.onEvent(event);
     ticker = window.setInterval(() => {
       if (mine !== turn) return;
       position = Math.floor(anchor.pos + ((performance.now() - anchor.at) / 1000) * rate);
@@ -87,7 +95,7 @@ export function speak(text: string) {
       if (useAyra.getState().mouth !== mouth) useAyra.setState({ mouth });
     }, 80);
   };
-  if (useBoss.getState().prefs.voice && "speechSynthesis" in window) {
+  if ((options || useBoss.getState().prefs.voice) && "speechSynthesis" in window) {
     const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
     const voice =
       voices.find((v) => /female|samantha|zira|heera|aria|jenny|neerja/i.test(v.name)) ??
@@ -95,9 +103,12 @@ export function speak(text: string) {
       voices[0];
     if (typeof SpeechSynthesisUtterance !== "undefined") {
       const u = new SpeechSynthesisUtterance(text);
-      if (voice) u.voice = voice;
+      if (options) {
+        u.voice = options.voice;
+        u.lang = options.voice.lang;
+      } else if (voice) u.voice = voice;
       u.pitch = 1.08;
-      u.onstart = start;
+      u.onstart = () => start("start");
       u.onboundary = (e) => {
         if (mine !== turn || !running || !Number.isFinite(e.charIndex)) return;
         position = Math.max(0, Math.min(text.length, Math.floor(e.charIndex)));
@@ -111,19 +122,21 @@ export function speak(text: string) {
         running = false;
         anchor.pos = position;
         useAyra.setState({ mode: "idle", mouth: "closed" });
+        options?.onEvent("pause");
       };
-      u.onresume = start;
-      u.onend = done;
-      u.onerror = done;
+      u.onresume = () => start("resume");
+      u.onend = () => done("end");
+      u.onerror = () => done("error");
       try {
         window.speechSynthesis.speak(u);
       } catch {
-        done();
+        done("error");
       }
       return;
     }
   }
   // No audio means no pretend speaking or mouth movement.
+  options?.onEvent("error");
 }
 
 /** One sentence from the Boss: AYRA carries it out, replies, and may point at a page. */
