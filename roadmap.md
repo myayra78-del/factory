@@ -17,6 +17,7 @@
 - [ ] Preview lazy-loading stalls during repeated full-page reloads: observed pending development lazy-module requests; normal sidebar navigation and focused flow checks pass, but the platform-level cause is not resolved here.
 
 ## Approved real agent execution
-- [ ] Add private Cloud execution requests, immutable task snapshots and server-enforced decisions.
-- [ ] Connect AYRA and task board to request, approve/reject, run and review AI-written results.
-- [ ] Verify approval protection, failure handling, actual inference and browser controls.
+- [x] Add private Cloud execution requests, immutable task snapshots and server-enforced decisions.
+- [x] Connect AYRA and task board to request, approve/reject, run and review AI-written results.
+- [x] Verify approval controls in a desktop/phone browser as a temporary test user; confirm a real Gateway request failed without retry and its failure was saved.
+- [ ] Verify a successful real AI result and end-to-end result review: blocked by AI Gateway PaymentRequiredError (insufficient credits). No automatic retry.

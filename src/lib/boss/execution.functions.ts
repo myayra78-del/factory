@@ -47,8 +47,9 @@ export const decideTaskRun = createServerFn({ method: "POST" })
       .from("agent_task_runs")
       .update({
         status: data.decision,
-        decision_note: data.note,
-        decided_at: new Date().toISOString(),
+        ...(data.decision === "reviewed"
+          ? {}
+          : { decision_note: data.note, decided_at: new Date().toISOString() }),
       })
       .eq("id", data.id)
       .eq("user_id", context.userId)
@@ -85,8 +86,8 @@ export const executeTaskRun = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error || !run)
       throw new Error("This run has already started or no longer has valid approval.");
-    const { writeTaskResult } = await import("./execution.server");
     try {
+      const { writeTaskResult } = await import("./execution.server");
       const output = await writeTaskResult(run);
       const { error: saveError } = await supabaseAdmin
         .from("agent_task_runs")
@@ -106,7 +107,9 @@ export const executeTaskRun = createServerFn({ method: "POST" })
         .update({
           status: "failed",
           error:
-            "The AI run did not finish successfully. It was not retried automatically. Review AI request logs before authorizing a new run.",
+            error instanceof Error && error.name === "PaymentRequiredError"
+              ? "AI Gateway needs additional credits before this task can run. No result was generated and no automatic retry occurred. Add credits before requesting a new approval."
+              : "The AI run did not finish successfully. It was not retried automatically. Review AI request logs before authorizing a new run.",
           finished_at: new Date().toISOString(),
         })
         .eq("id", run.id)
